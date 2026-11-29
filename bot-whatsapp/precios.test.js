@@ -252,7 +252,7 @@ test("PAQUETE «COMPRAR MÁS FÁCIL» A+B: lo que ya compra arriba, «Lo más pe
 
 test("AYUDA: sin datos rellenados no hay botón; con teléfono o WhatsApp se ofrecen solo esos y el horario", async () => {
   const { ayudaPublica, AYUDA } = await import("./config.js");
-  assert.equal(ayudaPublica().telHref, "tel:+34635098044"); assert.equal(ayudaPublica().horario, "De 7:00 a 15:00"); // datos de la oficina por defecto
+  assert.equal(ayudaPublica().telHref, "tel:+34636971266"); assert.equal(ayudaPublica().horario, "De 7:00 a 15:00"); // datos de la oficina por defecto
   Object.assign(AYUDA, { telefono: "", whatsapp: "", horario: "" });
   assert.equal(ayudaPublica(), null, "sin teléfono ni WhatsApp el botón no aparece");
   Object.assign(AYUDA, { telefono: "983 123 456", whatsapp: "600 111 222", horario: "L-V 8:00-14:00" });
