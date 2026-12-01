@@ -1414,6 +1414,15 @@
   .cuenta-lista { padding-top:var(--s2); padding-bottom:var(--s2); line-height:1.35; }
   .grp-tit { margin-top:var(--s5); margin-bottom:var(--s2); line-height:1.25; }
   main#list > :first-child { margin-top:0; }
+
+  /* «Programa tu pedido»: botón del calendario, aparte de las fichas de día y bien visible */
+  .prog-btn { display:flex; align-items:center; gap:var(--s3); width:100%; min-height:56px; margin:var(--s3) 0 var(--s1); padding:var(--s2) var(--s4); border:2px solid var(--accent); border-radius:var(--r-card); background:var(--surface); color:var(--accent); font:inherit; text-align:left; cursor:pointer; }
+  .prog-btn svg { width:28px; height:28px; flex:none; }
+  .prog-btn .prog-t { display:flex; flex-direction:column; min-width:0; }
+  .prog-btn b { font-size:calc(var(--t-body) / var(--k,1)); font-weight:700; }
+  .prog-btn small { font-size:calc(var(--t-cap) / var(--k,1)); color:var(--text-2); }
+  .prog-btn:active { transform:scale(.98); }
+  .prog-btn.on { background:var(--accent); color:var(--on-accent); } .prog-btn.on small { color:var(--on-accent); opacity:.9; }
 </style>
 </head>
 <body>
@@ -1476,7 +1485,7 @@
         <label class="dirchk" id="dirGuardarLbl" hidden><input type="checkbox" id="dirGuardar"><span>Guardar esta dirección para próximos pedidos</span></label>
       </div>
       <div class="aviso aviso-min" id="avisoMin" role="status" aria-live="polite" hidden></div>
-      <div class="ped-dias" id="pedDias"><div class="ctit" id="diaTit">¿Qué día lo quieres?</div><div class="dchips" id="diaChips" role="radiogroup" aria-label="Día de entrega"></div><div class="nota" id="diaInfo" role="status" aria-live="polite"></div><div class="nota dia-aviso" id="diaAviso" role="status" aria-live="polite" hidden></div></div>
+      <div class="ped-dias" id="pedDias"><div class="ctit" id="diaTit">¿Qué día lo quieres?</div><div class="dchips" id="diaChips" role="radiogroup" aria-label="Día de entrega"></div><button type="button" class="prog-btn" id="otroDia"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="prog-t"><b>Programa tu pedido</b><small id="otroDiaSub">Elige otro día en el calendario</small></span></button><div class="nota" id="diaInfo" role="status" aria-live="polite"></div><div class="nota dia-aviso" id="diaAviso" role="status" aria-live="polite" hidden></div></div>
       <div class="card"><label for="note" class="ctit">Observaciones del pedido</label><textarea id="note" placeholder="Ej.: avísame por teléfono antes de entregar (opcional)" maxlength="200" aria-describedby="noteCnt"></textarea><div class="note-cnt" id="noteCnt" aria-live="polite">0/200</div></div>
       <div class="card fijo-card" id="fijoCard" hidden>
         <div class="ctit">Pedido fijo semanal <span class="fijo-aviso">No envía este pedido</span></div>
@@ -2982,7 +2991,8 @@ function pintarDias() {
     ficha(titulo, sub, diaElegido === o.date, () => { diaPersonal = false; elegirDia(o.date); }, null, data.plazos?.[o.date]?.corto);
   }
   const otro = diaPersonal && diaElegido ? largo(diaElegido).replace(/^./, c => c.toUpperCase()) : null;
-  ficha("Otro día", otro ? otro.split(" ").slice(1).join(" ") : "Calendario", !!otro, abrirCal, "otroDia");
+  const prog = $("otroDia"); prog.onclick = abrirCal; prog.classList.toggle("on", !!otro); prog.setAttribute("aria-pressed", String(!!otro)); // botón aparte y bien visible: «Programa tu pedido» (calendario)
+  $("otroDiaSub").textContent = otro ? "Elegido: " + otro + " · pulsa para cambiarlo" : "Elige otro día en el calendario";
   $("diaInfo").textContent = diaElegido ? "Entrega: " + largo(diaElegido).replace(/^./, c => c.toUpperCase()) + (diaPersonal ? "" : ". Cámbialo si prefieres otro día.") : "Elige un día: es obligatorio para enviar el pedido.";
   pintarPlazo(); pintarAvisoDia();
 }
