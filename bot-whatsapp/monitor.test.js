@@ -54,3 +54,21 @@ test("vigilante: avisa una vez por problema, de nuevo al volver a aparecer, y ma
   problemas = [{ clave: "x", gravedad: "alta", texto: "algo falla" }]; await v.pasada();
   assert.equal(enviados.length, 3); // resuelto y vuelto a aparecer: aviso nuevo
 });
+
+test("vigilante: un REINICIO del programa no repite el informe del día ni los avisos ya mandados", async () => {
+  const enviados = []; let guardado = null;
+  const almacen = { cargar: () => guardado, guardar: (j) => { guardado = j; } };
+  let t = Date.parse("2026-11-10T08:00:00Z"); // 09:00 en Madrid
+  const problemas = [{ clave: "x", gravedad: "alta", texto: "algo falla" }];
+  const estado = () => ({ fecha: new Date(t).toISOString(), problemas, pedidos: { pendientes: 0, retenidos: 0 }, altas: { solicitudesPendientes: 0, cuentasSinConfirmar: 0 }, catalogo: null, copias: null, disco: null });
+  const nuevo = () => crearVigilante({ estado, enviar: async (m) => enviados.push(m), ahora: () => t, log: { error() {} }, almacen });
+  await nuevo().pasada();
+  assert.equal(enviados.length, 2); // aviso + informe
+  t += 2 * H; // «actualización»: el programa se reinicia (vigilante nuevo, memoria vacía)
+  await nuevo().pasada();
+  assert.equal(enviados.length, 2, "tras reiniciar no manda otro informe ni repite el aviso");
+  t += 24 * H; // al día siguiente (a las 11:00) sí vuelve a mandar el informe
+  await nuevo().pasada();
+  assert.ok(enviados.some((m, i) => i >= 2 && /\[VM informe\]/.test(m.subject)), "el informe del día siguiente sale");
+  assert.doesNotThrow(() => crearVigilante({ estado, enviar: async () => {}, ahora: () => t, almacen: { cargar: () => "basura", guardar: () => { throw new Error("x"); } } }).pasada());
+});

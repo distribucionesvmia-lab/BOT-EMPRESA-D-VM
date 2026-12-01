@@ -89,23 +89,28 @@ export function informeTexto(e, { titulo = "Informe diario" } = {}) {
  * y un informe diario a la hora indicada (Madrid). Nunca lanza.
  * deps: { estado: () => estadoSistema, enviar: ({subject,text}) => Promise, ahora?, log? }
  */
-export function crearVigilante({ estado, enviar, ahora = () => Date.now(), log = console, cadaMin = 15, informeA = process.env.REPORT_TIME ?? "08:30", repetirHoras = 6 }) {
+export function crearVigilante({ estado, enviar, ahora = () => Date.now(), log = console, cadaMin = 15, informeA = process.env.REPORT_TIME ?? "08:30", repetirHoras = 6, almacen = null }) {
   const avisados = new Map(); // clave → último aviso (ms)
   let ultimoInforme = "", timer = null;
+  // Lo que ya se avisó (y el día del último informe) se guarda en la base: si no, cada reinicio del programa (uno por cada actualización) volvía a mandar el informe y todos los avisos.
+  if (almacen) try { const g = JSON.parse(almacen.cargar() ?? "{}"); ultimoInforme = String(g.informe ?? ""); for (const [k, v] of Object.entries(g.avisados ?? {})) avisados.set(k, Number(v) || 0); } catch {}
+  const guarda = () => { if (almacen) try { almacen.guardar(JSON.stringify({ informe: ultimoInforme, avisados: Object.fromEntries(avisados) })); } catch {} };
   const horaMadrid = (ms) => new Date(ms).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hour12: false });
   const diaMadrid = (ms) => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
   async function pasada() {
     try {
       const e = estado(), t = ahora();
       const nuevos = e.problemas.filter((p) => t - (avisados.get(p.clave) ?? 0) > repetirHoras * 3_600_000);
-      for (const k of [...avisados.keys()]) if (!e.problemas.some((p) => p.clave === k)) avisados.delete(k); // resuelto: si vuelve, se avisa de nuevo
+      let olvidado = false; for (const k of [...avisados.keys()]) if (!e.problemas.some((p) => p.clave === k)) { avisados.delete(k); olvidado = true; } // resuelto: si vuelve, se avisa de nuevo
+      if (olvidado) guarda();
       if (nuevos.length) {
         await enviar({ subject: `[VM vigilancia] ${nuevos.length} aviso(s): ${nuevos[0].texto.slice(0, 60)}`, text: informeTexto({ ...e, problemas: nuevos }, { titulo: "Aviso" }) });
         for (const p of nuevos) avisados.set(p.clave, t);
+        guarda();
       }
       if (horaMadrid(t) >= informeA && ultimoInforme !== diaMadrid(t)) {
         await enviar({ subject: `[VM informe] ${e.problemas.length ? `${e.problemas.length} aviso(s)` : "todo en orden"} · ${diaMadrid(t)}`, text: informeTexto(e) });
-        ultimoInforme = diaMadrid(t);
+        ultimoInforme = diaMadrid(t); guarda();
       }
     } catch (err) { log.error("Vigilancia:", err.message); }
   }

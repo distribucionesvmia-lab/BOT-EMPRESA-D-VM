@@ -1200,7 +1200,7 @@ const servidorHttp = http
     // Vigilancia: avisa por correo de problemas nuevos y manda un informe diario (VIGILANCIA=0 la desactiva)
     if (process.env.DEMO !== "1" && adminEnabled && process.env.VIGILANCIA !== "0") {
       const cfg = mailConfigFromEnv();
-      if (cfg) crearVigilante({ estado: estadoDelSistema, enviar: ({ subject, text }) => sendMail(cfg.smtp, { from: cfg.from, to: cfg.to, subject, text }) }).start();
+      if (cfg) crearVigilante({ estado: estadoDelSistema, enviar: ({ subject, text }) => sendMail(cfg.smtp, { from: cfg.from, to: cfg.to, subject, text }), almacen: { cargar: () => getAccountsDb().ajuste("vigilante_estado"), guardar: (j) => getAccountsDb().ajusteGuardar("vigilante_estado", j) } }).start();
     }
     // Copia diaria de TODAS las bases (pedidos, cuentas, clientes y catálogo), aunque la exportación a Excel esté desactivada
     if (process.env.DEMO !== "1" && adminEnabled) scheduleBackups(() => ({ pedidos: getDb(), cuentas: getAccountsDb(), clientes: getDatabases().customersDb, catalogo: getDatabases().catalogDb }));
