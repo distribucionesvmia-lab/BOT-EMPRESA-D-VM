@@ -822,3 +822,6 @@ Un solo contenedor centrado (`--ancho`: 720 px en tablet, 1240 px en ordenador) 
 
 ## Productos nuevos sin IVA conocido (1/12/2026, a petición de la empresa)
 - En «Productos y precios» (`productos()` de `actualizar-datos.js`), un producto NUEVO cuyo código de IVA no tiene porcentaje conocido **toma el IVA que más se usa en su misma subfamilia de a3ERP** (si no hay, en su familia; si no, en su categoría), solo si sale 4, 10 o 21. La vista previa lo avisa con la lista («Revísalos»). Si no hay ningún artículo parecido, ese producto NO se añade y avisa, **pero ya no bloquea el resto del Excel** (antes quedaba sin botón «Aplicar»). El «SRE» sigue siendo 4 %. Prueba: `actualizar-datos.test.js`. No probado con el Excel real.
+
+## Inicio sin «Los 5 artículos que más consumes» (1/12/2026, a petición de la empresa)
+- La fila «Los 5 artículos que más consumes» (con «Mis artículos») ya no sale en el Inicio de los clientes con historial: `FILA_CINCO = false` en `inicio()` de `cliente.html` (cambiar a `true` la devuelve). Quien no tiene historial sigue viendo «Lo más pedido». El botón verde «Hacer pedido de productos habituales» y el Histórico del catálogo no cambian. Prueba: `tanda82.test.js`. No probado en un móvil real.

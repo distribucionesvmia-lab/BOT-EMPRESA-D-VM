@@ -2070,7 +2070,8 @@ function inicio(ui) {
       for (const p of j.ofertas) { const o = p.oferta, hasta = o.hasta ? " · hasta el " + o.hasta.split("-").reverse().slice(0, 2).join("/") : ""; fila.appendChild(tarjeta(p, (o.tipo === "pct" || o.tipo === "%" ? "−" + String(o.valor).replace(".", ",") + " %" : "−" + eur(o.valor) + "/ud") + hasta)); }
       sec.appendChild(fila); secciones.appendChild(sec);
     }
-    const lista = j.tieneHistorial ? j.habituales : j.loMasPedido;
+    const FILA_CINCO = false; // «Los 5 artículos que más consumes» quitada del Inicio (decisión de la empresa); true la devuelve
+    const lista = j.tieneHistorial ? (FILA_CINCO ? j.habituales : null) : j.loMasPedido;
     if (lista?.length) {
       const sec = el("section", "in-sec"); sec.setAttribute("aria-label", j.tieneHistorial ? "Los 5 artículos que más consumes" : "Lo más pedido");
       const cab = el("div", "in-sec-cab"); cab.appendChild(el("h3", null, j.tieneHistorial ? "Los 5 artículos que más consumes" : "Lo más pedido"));

@@ -34,3 +34,9 @@ test("INICIO: sin la sección «Categorías»", () => {
   assert.doesNotMatch(html, /setAttribute\("aria-label", "Categorías"\)/);
   assert.doesNotMatch(html, /el\("div", "in-chips"\)/);
 });
+
+test("Inicio: la fila «Los 5 artículos que más consumes» está quitada (FILA_CINCO = false)", () => {
+  const html = fs.readFileSync(new URL("./cliente.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(html, /const FILA_CINCO = false;/);
+  assert.match(html, /j\.tieneHistorial \? \(FILA_CINCO \? j\.habituales : null\) : j\.loMasPedido/);
+});
