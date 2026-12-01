@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { send, readJson, makeAdminCheck } from "./auth.js";
-import { ipDe, eventoSeguridad } from "./seguridad.js";
+import { ipDe, eventoSeguridad, hechosQuePidenAtencion } from "./seguridad.js";
 import { etiquetaAccion } from "./actividad.js";
 import { claveCodigoOficina } from "./nif-key.js";
 import { leerPausa, guardarPausa } from "./pausa.js";
@@ -505,7 +505,7 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
     if (p === "/api/admin/seguridad/revision" && get) {
       let cliente = null; try { cliente = JSON.parse(accounts.ajuste("estado_cliente") || "null"); } catch { /* sin datos */ }
       let copias = null; try { copias = estadoCopias(process.env.BACKUP_DIR ?? "respaldos"); } catch { /* sin carpeta */ }
-      return send(res, 200, revisar({ cliente, env: process.env, copias, eventos24h: accounts.seguridadResumen({ horas: 24 }), bloqueadas: accounts.listAccounts().filter((a) => a.locked || a.status === "blocked").length, accesosNuevos7: accounts.accesosNuevos({ dias: 7 }).filter((x) => x.tipo === "primera").length, pausa: leerPausa(accounts, { fresco: true }), panel2fa: { activo: dosFactores.activo(), ilegible: dosFactores.ilegible() } })), true;
+      return send(res, 200, revisar({ cliente, env: process.env, copias, eventos24h: hechosQuePidenAtencion(accounts.seguridadResumen({ horas: 24 })), bloqueadas: accounts.listAccounts().filter((a) => a.locked || a.status === "blocked").length, accesosNuevos7: accounts.accesosNuevos({ dias: 7 }).filter((x) => x.tipo === "primera").length, pausa: leerPausa(accounts, { fresco: true }), panel2fa: { activo: dosFactores.activo(), ilegible: dosFactores.ilegible() } })), true;
     }
     // ---- Segundo factor del panel (código del móvil) ----
     if (p === "/api/admin/2fa/estado" && get) return send(res, 200, { activo: dosFactores.activo(), ilegible: dosFactores.ilegible(), emergencia: dosFactores.recuperacionRestante(), permiso: dosFactores.permitida(req) }), true;

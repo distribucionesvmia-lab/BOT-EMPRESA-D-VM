@@ -16,7 +16,7 @@ import { estadoCliente } from "./revision-seguridad.js";
 import { resumenGeo } from "./geoip.js";
 import { turnstileActivo, retoPropioActivo } from "./seguridad.js";
 import { temporadaActiva } from "./temporada.js";
-import { cabecerasSeguridad, CSP, eventoSeguridad, usarRegistro, ipDe, claveDebil, crearEscudo, origenAjeno, panelPermitido, cspEstricta } from "./seguridad.js";
+import { cabecerasSeguridad, CSP, eventoSeguridad, usarRegistro, ipDe, claveDebil, crearEscudo, origenAjeno, panelPermitido, cspEstricta, hechosQuePidenAtencion } from "./seguridad.js";
 import { createAdmin } from "./admin.js";
 import { crearActualizador } from "./actualizar-datos.js";
 import { estadoSistema, crearVigilante } from "./monitor.js";
@@ -497,8 +497,8 @@ const estadoDelSistema = adminEnabled ? () => {
       if (process.env.DEMO !== "1" && claveDebil(process.env.ADMIN_TOKEN)) out.push({ clave: "clave-panel-debil", gravedad: "alta", texto: "La clave del panel (ADMIN_TOKEN) es corta o fácil de adivinar. Cámbiala por una de 20 letras y números como mínimo." });
       const auto = admin?.autoBases?.estado?.(); // actualización automática: archivos que esperan a una persona
       if (auto?.pendientes?.length) out.push({ clave: "actualizacion-automatica", gravedad: "media", texto: `La actualización automática no ha podido aplicar ${auto.pendientes.length === 1 ? "1 archivo" : auto.pendientes.length + " archivos"}: ${auto.pendientes.slice(0, 3).map((p) => `${p.carpeta}/${p.nombre} (${p.motivo})`).join(" · ")}` });
-      const s = getAccountsDb().seguridadResumen({ horas: 24 });
-      if (s.total >= Number(process.env.SEGURIDAD_AVISO_DESDE ?? 10)) out.push({ clave: "intentos-sospechosos", gravedad: "media", texto: `El programa ha parado ${s.total} intentos sospechosos en las últimas 24 h (${s.porTipo.slice(0, 3).map((x) => `${x.tipo}: ${x.n}`).join(", ")}). Mira el detalle en el panel, «Cuentas de clientes» → «Seguridad».` });
+      const s = hechosQuePidenAtencion(getAccountsDb().seguridadResumen({ horas: 24 })); // los robots que piden rutas de ataque ya se bloquean solos: no cuentan
+      if (s.total >= Number(process.env.SEGURIDAD_AVISO_DESDE ?? 10)) out.push({ clave: "intentos-sospechosos", gravedad: "media", texto: `El programa ha parado ${s.total} intentos sospechosos en las últimas 24 h (${s.porTipo.slice(0, 3).map((x) => `${x.tipo}: ${x.n}`).join(", ")})${s.resueltos ? `; además ${s.resueltos} robots de internet bloqueados solos` : ""}. Mira el detalle en el panel, «Cuentas de clientes» → «Seguridad».` });
       return out;
     },
   });

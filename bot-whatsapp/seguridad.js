@@ -87,6 +87,14 @@ export function eventoSeguridad(tipo, detalle = "") {
   ultimoAviso.set(tipo, ahora); if (ultimoAviso.size > 50) ultimoAviso = new Map([[tipo, ahora]]);
   console.warn(`[VM seguridad] ${tipo}${detalle ? " · " + detalle : ""}`);
 }
+/** Hechos que el programa ya resuelve SOLO (robots de internet bloqueados por pedir rutas de ataque): se ven en el panel, pero no cuentan para el aviso por correo ni para la revisión. */
+export const HECHOS_YA_RESUELTOS = new Set(["busca-rutas-de-ataque"]);
+/** Separa de un resumen de hechos lo que pide atención de lo que el programa ya paró solo: { total, porTipo, resueltos } (sin los resueltos en total ni porTipo). */
+export function hechosQuePidenAtencion(resumen = { total: 0, porTipo: [] }) {
+  const porTipo = (resumen.porTipo ?? []).filter((x) => !HECHOS_YA_RESUELTOS.has(x.tipo));
+  const resueltos = (resumen.porTipo ?? []).filter((x) => HECHOS_YA_RESUELTOS.has(x.tipo)).reduce((n, x) => n + x.n, 0);
+  return { ...resumen, total: porTipo.reduce((n, x) => n + x.n, 0), porTipo, resueltos };
+}
 /** Apunta el hecho en la base (para el panel y el aviso por correo): como máximo uno cada 10 s por tipo, para que un ataque no llene la base. */
 export function registrarSeguridad(tipo, detalle = "") {
   const ahora = Date.now(); if (ahora - (ultimoRegistro.get(tipo) ?? 0) < 10_000) return; ultimoRegistro.set(tipo, ahora);

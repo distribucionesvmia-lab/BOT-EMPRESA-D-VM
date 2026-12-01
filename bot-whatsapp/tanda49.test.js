@@ -98,3 +98,15 @@ test("piezas del servidor: tiempos máximos, límite de pedidos en el chat, avis
   assert.match(au, /onAcceso/); assert.match(au, /onCodigo/); assert.match(au, /ipDe\(req, trustProxy\)/);
   assert.match(src("./empresa.html"), /seguridadPanel/);
 });
+
+test("SEGURIDAD: los robots ya bloqueados solos no cuentan para el aviso por correo", async () => {
+  const { hechosQuePidenAtencion } = await import("./seguridad.js");
+  const r = hechosQuePidenAtencion({ total: 11, porTipo: [{ tipo: "panel-clave-incorrecta", n: 8 }, { tipo: "busca-rutas-de-ataque", n: 3 }] });
+  assert.equal(r.total, 8); assert.equal(r.resueltos, 3); assert.deepEqual(r.porTipo.map((x) => x.tipo), ["panel-clave-incorrecta"]);
+  const solo = hechosQuePidenAtencion({ total: 40, porTipo: [{ tipo: "busca-rutas-de-ataque", n: 40 }] });
+  assert.equal(solo.total, 0); // 40 robots bloqueados no son un problema
+  const mezcla = hechosQuePidenAtencion({ total: 12, porTipo: [{ tipo: "muchos-intentos-de-acceso", n: 12 }] });
+  assert.equal(mezcla.total, 12); // lo demás sigue contando igual
+  const fuente = (await import("node:fs")).readFileSync(new URL("./server.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(fuente, /hechosQuePidenAtencion\(getAccountsDb\(\)\.seguridadResumen/); // el correo usa la versión sin ruido
+});
