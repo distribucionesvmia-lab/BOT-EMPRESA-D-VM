@@ -1641,6 +1641,7 @@ test("SEGURIDAD: campo trampa, cabeceras, y la clave de «no soy un robot» solo
 
 test("SEGURIDAD 2: clave del panel incorrecta y acciones del panel quedan anotadas (sin datos de clientes)", async () => {
   await new Promise((ok) => setTimeout(ok, 10_200)); // el registro de seguridad anota como mucho 1 hecho cada 10 s por tipo: se espera para que el de esta prueba cuente
+  for (const vacio of ["Bearer ", "Bearer", ""]) assert.equal((await call("GET", "/api/admin/hoy", { headers: { Authorization: vacio } })).status, 403); // sin clave: 403, pero NO cuenta como «clave incorrecta» (abrir la página del panel no debe dar avisos)
   await call("GET", "/api/admin/solicitudes", { headers: { Authorization: "Bearer clave-equivocada-1", "Tailscale-User-Login": "oficina@ejemplo.test" } });
   const noMiran = await call("POST", "/api/admin/pedidos/borrar", { admin: true, body: { ids: [], confirmo: false } }); // se rechaza, pero igualmente se anota que se intentó
   assert.ok(noMiran.status >= 400);

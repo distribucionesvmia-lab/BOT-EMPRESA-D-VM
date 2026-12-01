@@ -245,7 +245,8 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
     if (!isAdmin(req)) {
       const presented = req.headers.authorization;
       const prev = recentFailures(who);
-      if (presented && !prev.some((f) => f.h === presented)) { failures.set(who, [...prev, { t: Date.now(), h: presented }]); eventoSeguridad("panel-clave-incorrecta", origenPanel(req, who, p)); }
+      // una cabecera sin clave (vacía) es un 403 normal, no un intento de adivinarla: no se anota
+      if (String(presented ?? "").replace(/^\s*Bearer\s*/i, "").trim() && !prev.some((f) => f.h === presented)) { failures.set(who, [...prev, { t: Date.now(), h: presented }]); eventoSeguridad("panel-clave-incorrecta", origenPanel(req, who, p)); }
       return send(res, 403, { error: "Acceso no autorizado." }), true;
     }
     // Segundo factor: con la clave bien pero SIN el permiso del código del móvil, solo se puede preguntar si hace falta y ponerlo

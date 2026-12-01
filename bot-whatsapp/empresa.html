@@ -1794,13 +1794,13 @@ for (const id of ["inv-para", "inv-n-tipo", "inv-n-nombre", "inv-sel", "inv-modo
 new MutationObserver(() => { $("inv-sel-l").hidden = !$("inv-sel").options.length; invResumen(); }).observe($("inv-sel"), { childList: true });
 
 async function direccionEnlaces() {
+  if (!clave || $("app").hidden) return; // antes de entrar no se pide nada al servidor (iría sin clave y se anotaría como «clave incorrecta»)
   const r = await call("/api/admin/invitaciones/direccion").catch(() => null); if (!r) return;
   $("inv-base-v").value = r.fijada || ""; $("inv-base-v").disabled = !!r.bloqueada;
   $("inv-base-i").textContent = !r.base ? "Ahora no hay ninguna dirección: escríbela aquí o los enlaces no se podrán crear." : `Los enlaces nuevos llevarán: ${r.base} (${r.origen === "config" ? "viene de la configuración del programa" : r.origen === "panel" ? "la que fijaste aquí" : "detectada sola: la última por la que entró un cliente"}).${r.interna ? " ATENCIÓN: parece una dirección interna; un cliente desde su móvil no podría abrirla. Escribe la pública." : ""}${!r.fijada && r.origen === "detectada" ? " Para que no cambie sola, fíjala aquí." : ""}`;
   $("inv-base-g").disabled = !!r.bloqueada;
 }
 $("inv-base-g").onclick = async () => { const r = await call("/api/admin/invitaciones/direccion", { direccion: $("inv-base-v").value }).catch((e) => ({ error: e.message })); if (r?.error) $("inv-base-i").textContent = r.error; else direccionEnlaces(); };
-direccionEnlaces();
 async function invitaciones() {
   const r = await call("/api/admin/invitaciones").catch(() => null); if (!r) return;
   if (document.activeElement !== $("inv-plantilla")) $("inv-plantilla").value = r.plantilla;
@@ -2389,7 +2389,7 @@ $("bg-q").addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.pr
 $("bg-res").addEventListener("keydown", (e) => { const bs = [...$("bg-res").querySelectorAll("button")], i = bs.indexOf(document.activeElement); if (e.key === "ArrowDown") { e.preventDefault(); bs[Math.min(bs.length - 1, i + 1)]?.focus(); } else if (e.key === "ArrowUp") { e.preventDefault(); (i <= 0 ? $("bg-q") : bs[i - 1]).focus(); } else if (e.key === "Escape") { bgCerrar(); $("bg-q").focus(); } });
 document.addEventListener("click", (e) => { if (!e.target.closest(".busca-g")) bgCerrar(); });
 document.addEventListener("keydown", (e) => { if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !$("app").hidden) { e.preventDefault(); $("bg-q").focus(); } });
-async function entrar() { try { await refrescar(); if ($("app").hidden && clave) { await call("/api/admin/resumen"); $("login").hidden = true; $("app").hidden = false; clearInterval(timer); timer = setInterval(refrescar, 15000); } } catch (e) { $("l-err").textContent = e.message; } }
+async function entrar() { try { await refrescar(); if ($("app").hidden && clave) { await call("/api/admin/resumen"); $("login").hidden = true; $("app").hidden = false; clearInterval(timer); timer = setInterval(refrescar, 15000); } if (!$("app").hidden) direccionEnlaces(); } catch (e) { $("l-err").textContent = e.message; } }
 $("f-login").onsubmit = async (e) => {
   e.preventDefault(); clave = $("clave").value.trim(); try { sessionStorage.setItem("vm_admin", clave); } catch {} $("l-err").textContent = "";
   const cod = $("codigo2fa").value.trim();
