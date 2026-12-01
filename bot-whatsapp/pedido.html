@@ -1700,14 +1700,14 @@ function volarAlCarrito(id) {
     an.onfinish = an.oncancel = () => c.remove();
   } catch {}
 }
-// «La última vez»: lo que pidió, con su unidad (cajas si son cajas enteras; solo-cajas siempre en cajas). El primer «+» pone justo eso.
+// «La última vez»: lo que pidió, con su unidad (cajas si son cajas enteras; solo-cajas siempre en cajas). El primer «+» empieza en 1 (con esa unidad).
 function ultimaVez(p) {
   const L = Math.floor(Number(p.lastQty)); if (!(L > 0)) return null;
   const k = p.unitsPerBox;
   if (k && (p.soloCaja || L % k === 0)) { const c = p.soloCaja ? Math.max(1, Math.ceil(L / k)) : L / k; return { qty: Math.min(999, c), unit: "caja", texto: `${c} ${c === 1 ? "caja" : "cajas"}` + (k > 1 ? ` (${c * k} uds)` : "") }; }
   return { qty: Math.min(999, L), unit: "ud", texto: `${L} ${L === 1 ? "ud" : "uds"}` };
 }
-function primerMas(p) { const u = ultimaVez(p); if (!u) return setQty(p.id, 1); if (!p.soloCaja && p.unitsPerBox) unitOf.set(p.id, u.unit); setQty(p.id, u.qty); }
+function primerMas(p) { const u = ultimaVez(p); if (!u) return setQty(p.id, 1); if (!p.soloCaja && p.unitsPerBox) unitOf.set(p.id, u.unit); setQty(p.id, 1); } // empieza en 1 (con la unidad de la última vez: caja o ud); la última vez solo se enseña en el texto, ya no se añade de golpe
 function setQty(id, n) {
   const antes = qty.get(id) || 0, u = unitOf.get(id), nota = notes.get(id);
   bumpId = id; if (n > antes) { vibra(); const t = Date.now(); if (t - (setQty.ult || 0) < 900) aviso(`${productoPorId.get(id)?.name ?? "Artículo"}: ahora llevas ${Math.max(0, Math.floor(Number(n) || 0))}`); setQty.ult = t; } // dos toques seguidos no pasan en silencio

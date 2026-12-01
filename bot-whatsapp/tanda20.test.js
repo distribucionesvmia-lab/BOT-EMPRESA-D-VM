@@ -27,3 +27,10 @@ test("5-6. Mi cuenta: total con IVA, «Próximos» arriba con Modificar y estado
   const t = pdfPedido(datosPdf(o, { empresa: "VM", cliente: "BAR" })).toString("latin1");
   assert.ok(t.includes("martes 17 de noviembre de 2026"), "fecha de entrega en letra"); assert.equal(t.includes("17/11/2026"), false);
 });
+
+test("Histórico: el primer «+» empieza en 1 (con la unidad de la última vez), no pone la cantidad de la última vez", () => {
+  const p2 = fs.readFileSync(new URL("./pedido.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const f = /function primerMas\(p\) \{([^\n]*)\}/.exec(p2)[1];
+  assert.match(f, /setQty\(p\.id, 1\);/);
+  assert.doesNotMatch(f, /u\.qty/);
+});

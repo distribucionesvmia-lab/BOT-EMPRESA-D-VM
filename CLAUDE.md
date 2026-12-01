@@ -825,3 +825,6 @@ Un solo contenedor centrado (`--ancho`: 720 px en tablet, 1240 px en ordenador) 
 
 ## Inicio sin «Los 5 artículos que más consumes» (1/12/2026, a petición de la empresa)
 - La fila «Los 5 artículos que más consumes» (con «Mis artículos») ya no sale en el Inicio de los clientes con historial: `FILA_CINCO = false` en `inicio()` de `cliente.html` (cambiar a `true` la devuelve). Quien no tiene historial sigue viendo «Lo más pedido». El botón verde «Hacer pedido de productos habituales» y el Histórico del catálogo no cambian. Prueba: `tanda82.test.js`. No probado en un móvil real.
+
+## Histórico: el primer «+» empieza en 1 (1/12/2026, a petición de la empresa)
+- En la pestaña «Histórico» (y en cualquier tarjeta del catálogo) el primer «+» de un artículo ya NO añade la cantidad de la última vez (p. ej. 6 cajas): añade **1** (1 caja o 1 ud, según la unidad de la última vez; solo-cajas, 1 caja) y a partir de ahí el cliente sube con «+». La línea «En tu último pedido: 6 cajas» se sigue enseñando como información (`primerMas` en `pedido.html`). Las tarjetas del Inicio (ofertas) siguen añadiendo la cantidad de la última vez vía `#c=…&a=1`. Pruebas: `tanda20.test.js`. No probado en un móvil real.
