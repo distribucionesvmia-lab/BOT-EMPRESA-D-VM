@@ -100,11 +100,17 @@ function vistaExcel(lista) {
 export function createAdmin({ imgDir = null, sync = null, mail = null, actualizador = null, estado = null, actualizaciones = () => [], accounts, customers, orders, adminToken, exportDir = () => process.env.EXPORT_DIR ?? "exportaciones", entradaDir = () => process.env.ENTRADA_DIR ?? "", catalogDb = null, respaldar = () => {} }) {
   const isAdmin = makeAdminCheck(adminToken);
   const dosFactores = crear2fa(accounts, { token: () => adminToken }); // segundo factor del panel (código del móvil), si se ha activado
+  /** Quién llama, para el registro de seguridad: dirección, programa (navegador, Claude/Node, curl…), ruta y si venía de un túnel. NUNCA lleva la clave. */
+  const origenPanel = (req, who, ruta = "") => {
+    const ua = String(req.headers["user-agent"] ?? ""), prog = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /node|undici/i.test(ua) ? "programa Node (¿Claude?)" : /curl|wget|python|powershell|go-http/i.test(ua) ? "herramienta de línea de comandos" : ua ? ua.slice(0, 25) : "sin identificar";
+    const tunel = req.headers["x-forwarded-for"] || req.headers["cf-connecting-ip"] ? " · por túnel" : "", pagina = String(req.headers.referer ?? "") ? " · desde la página del panel" : "";
+    return `${who} · ${prog}${pagina}${tunel} · ${String(ruta).slice(0, 40)}`;
+  };
   /** Acciones peligrosas (borrar pedidos, restablecer contraseñas, cambiar la tarifa): hay que volver a escribir la clave del panel (cabecera X-VM-Reclave). true = ya se ha contestado. */
   const exigeReclave = (req, res, who) => {
     const v = String(req.headers["x-vm-reclave"] ?? "").trim();
     if (v && isAdmin({ headers: { authorization: "Bearer " + v } })) return false;
-    if (v) { const prev = recentFailures(who); if (!prev.some((f) => f.h === "r:" + v)) { failures.set(who, [...prev, { t: Date.now(), h: "r:" + v }]); eventoSeguridad("panel-reclave-incorrecta", who); } } // una clave equivocada cuenta como cualquier otro intento
+    if (v) { const prev = recentFailures(who); if (!prev.some((f) => f.h === "r:" + v)) { failures.set(who, [...prev, { t: Date.now(), h: "r:" + v }]); eventoSeguridad("panel-reclave-incorrecta", origenPanel(req, who, "confirmación")); } } // una clave equivocada cuenta como cualquier otro intento
     send(res, 401, { necesitaReconfirmar: true, error: v ? "La clave no es correcta." : "Para esta acción hay que volver a escribir la clave del panel." });
     return true;
   };
@@ -219,7 +225,7 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
     if (!isAdmin(req)) {
       const presented = req.headers.authorization;
       const prev = recentFailures(who);
-      if (presented && !prev.some((f) => f.h === presented)) { failures.set(who, [...prev, { t: Date.now(), h: presented }]); eventoSeguridad("panel-clave-incorrecta", who); }
+      if (presented && !prev.some((f) => f.h === presented)) { failures.set(who, [...prev, { t: Date.now(), h: presented }]); eventoSeguridad("panel-clave-incorrecta", origenPanel(req, who, p)); }
       return send(res, 403, { error: "Acceso no autorizado." }), true;
     }
     // Segundo factor: con la clave bien pero SIN el permiso del código del móvil, solo se puede preguntar si hace falta y ponerlo

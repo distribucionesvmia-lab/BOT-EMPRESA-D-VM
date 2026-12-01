@@ -1646,6 +1646,8 @@ test("SEGURIDAD 2: clave del panel incorrecta y acciones del panel quedan anotad
   const r = await call("GET", "/api/admin/seguridad", { admin: true });
   assert.equal(r.status, 200);
   assert.ok(r.json.porTipo.some((x) => x.tipo === "panel-clave-incorrecta"));
+  const hecho = r.json.ultimos.find((x) => x.tipo === "panel-clave-incorrecta"); // el registro dice QUIÉN llama (programa y ruta), nunca la clave
+  assert.ok(hecho && /programa Node/.test(hecho.detalle) && /\/api\/admin\/solicitudes/.test(hecho.detalle) && !/clave-equivocada/.test(hecho.detalle), JSON.stringify(hecho));
   const a = r.json.actividad.find((x) => x.accion === "Borró pedidos");
   assert.ok(a && a.estado >= 400 && a.ruta === "/api/admin/pedidos/borrar", JSON.stringify(r.json.actividad.slice(0, 3)));
   assert.equal((await call("GET", "/api/admin/seguridad")).status, 403); // sin la clave, no se ve

@@ -726,3 +726,6 @@ Un solo contenedor centrado (`--ancho`: 720 px en tablet, 1240 px en ordenador) 
 
 ## El Excel de consumo ya no pisa los PDF de descuentos y precios (22/11/2026)
 - **Regla**: precios especiales y descuentos especiales se cargan SOLO con sus dos tarjetas de PDF. El Excel «Consumo de clientes» solo apunta compras (lo habitual): el panel manda siempre `soloCompras=1` (ya no hay casilla para desmarcarlo) y la conexión MCP (`vm-mcp.js`) también. Si alguien llama a la ruta sin `soloCompras`, la vista previa avisa en «OJO» de que podría pisar lo de los PDF. Pruebas: `tanda83.test.js`, `tanda80.test.js`.
+
+## El registro de claves del panel incorrectas dice quién llama (1/12/2026)
+- Cada `panel-clave-incorrecta` y `panel-reclave-incorrecta` anota ahora, además de la dirección, **el programa** (Chrome/Edge/Firefox/Safari, «programa Node (¿Claude?)», herramienta de línea de comandos), la **ruta** pedida, si venía **de la página del panel** y si llegó **por túnel** (`origenPanel` en `admin.js`). **Nunca lleva la clave.** Sirve para distinguir un navegador con la clave vieja guardada, Claude Desktop (MCP) con una clave antigua o alguien tecleando. Se ve en «Cuentas de clientes» → «Seguridad y actividad del panel». Solo se apunta 1 hecho cada 10 s por tipo. Prueba: «SEGURIDAD 2» en `server.test.js`.
