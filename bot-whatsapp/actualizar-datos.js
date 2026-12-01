@@ -79,7 +79,10 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     // Si el Excel trae su propia columna «Categoría», manda esa.
     // Si el Excel no trae el código de familia, los productos que ya existen conservan su categoría (reclasificar solo por el nombre sería peor que lo que ya hay); los nuevos se clasifican siempre.
     const existentes = new Set(actual.map((p) => String(p.id)));
-    const nuevos = lista.map((p) => ({ ...p, ...(p.category || (existentes.has(p.id) && !p.family) ? {} : clasificar(p, familias)) }));
+    // Un producto NUEVO sin tipo de IVA conocido no se añade (no se supone el IVA), pero no frena el resto del Excel: solo se deja fuera y se avisa.
+    const sinIvaNuevos = lista.filter((p) => !existentes.has(p.id) && p.vat === undefined && p.active !== false);
+    const fueraIva = new Set(sinIvaNuevos.map((p) => p.id));
+    const nuevos = lista.filter((p) => !fueraIva.has(p.id)).map((p) => ({ ...p, ...(p.category || (existentes.has(p.id) && !p.family) ? {} : clasificar(p, familias)) }));
     const cmp = compararProductos(actual, nuevos, { sinPrecioIds });
     // Código de familia de a3ERP de cada artículo («1.1», «27.3»…): ordena los pedidos, el Excel para a3ERP y el histórico (ordenfamilia.js). Se guarda aparte, sin anotarlo en el historial de cambios del artículo.
     const famDe = (p) => String(p.family ?? "").trim().replace(/\.+$/, "");
@@ -90,8 +93,7 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     const aviso = descuentoTarifaActivo() ? [...dtos.aviso] : [];
     if (!descuentoTarifaActivo()) { dtos.confirmar.length = 0; const q = dtos.detalle.length; if (q) aviso.push(`Los artículos no llevan descuento de tarifa (los descuentos son solo de cada cliente): se quitan ${q} descuentos antiguos de artículos.`); }
     if (activos >= 20 && lista.length < activos * MIN_RATIO) aviso.push(`El Excel tiene ${lista.length} productos y hay ${activos} activos: parece incompleto. No se puede aplicar.`);
-    const sinIva = cmp.anadidos.filter((p) => p.vat === undefined).length;
-    if (sinIva) aviso.push(`${sinIva} productos nuevos tienen un código de IVA sin porcentaje conocido: no se pueden añadir hasta que se indique su tipo.`);
+    if (sinIvaNuevos.length) { const cods = [...new Set(sinIvaNuevos.map((p) => p.vatCode).filter(Boolean))].slice(0, 5); aviso.push(`${sinIvaNuevos.length} productos nuevos tienen un código de IVA sin porcentaje conocido${cods.length ? ` (${cods.join(", ")})` : ""}: NO se añaden ahora (el resto del Excel sí se aplica); se añadirán cuando se indique su tipo.`); }
     // Fotos del Excel: solo se guardan las de productos que aún no tienen foto. Nunca sustituyen a una foto ya guardada (las del Excel son miniaturas
     // de baja calidad: no deben pisar fotos buenas subidas en un ZIP). Se avisa de las que son de poca resolución.
     let fotosNuevas = 0, fotosBajaCalidad = 0;
@@ -126,7 +128,7 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     if (famCambian) aviso.push(`${famCambian} artículos guardarán su código de familia de a3ERP (es lo que ordena los pedidos, el Excel y el histórico: familia, subfamilia y artículo).`);
     const hayCambios = !!(cmp.anadidos.length || cmp.quitados.length || cmp.modificados.length || cmp.reactivados.length || fotosNuevas || famCambian);
     return {
-      resumen, detalle, aviso, lectura, confirmar, aplicable: hayCambios && !aviso.some((x) => /No se puede aplicar|no se pueden añadir/.test(x)),
+      resumen, detalle, aviso, lectura, confirmar, aplicable: hayCambios && !aviso.some((x) => /No se puede aplicar/.test(x)),
       aplicar() {
         const resultado = aplicarProductos(actual, nuevos);
         const r = catalogDb.upsertProducts(resultado.map((p) => ({ ...p, unitsPerBox: p.unitsPerBox ?? null })), { partial: true, deactivateMissing: true });
