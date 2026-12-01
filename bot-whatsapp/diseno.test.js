@@ -30,12 +30,12 @@ test("respeta reducir movimiento, transparencia y contraste", () => {
   for (const h of [cliente, pedido]) { assert.match(h, /prefers-reduced-motion/); assert.match(h, /prefers-reduced-transparency/); }
 });
 
-test("fila compacta: precio con 2 decimales (3 solo si <1 € y el tercero no es cero), «+» y contador accesibles", async () => {
+test("fila compacta: precio de artículo siempre con 3 decimales, «+» y contador accesibles", async () => {
   const vm = await import("node:vm");
-  const fn = (pedido.match(/const eurp = (n => \{[^\n]*?\});/) || [])[1];
+  const fn = (pedido.match(/const eurp = (n => Number\(n\)\.toFixed\(3\)[^;]*);/) || [])[1];
   assert.ok(fn, "eurp");
   const eurp = vm.runInNewContext("(" + fn + ")");
-  assert.equal(eurp(0.5), "0,50 €"); assert.equal(eurp(0.625), "0,625 €"); assert.equal(eurp(1.6), "1,60 €"); assert.equal(eurp(21), "21,00 €"); assert.equal(eurp(0.62), "0,62 €");
+  assert.equal(eurp(0.5), "0,500 €"); assert.equal(eurp(0.625), "0,625 €"); assert.equal(eurp(1.6), "1,600 €"); assert.equal(eurp(21), "21,000 €"); assert.equal(eurp(0.62), "0,620 €");
   assert.match(pedido, /"Añadir " \+ p\.name/); assert.match(pedido, /"Quitar uno de " \+ p\.name/); assert.match(pedido, /"Cantidad de " \+ nombre/);
   assert.match(pedido, /inp\.inputMode = "numeric"[^\n]*/); assert.match(pedido, /replace\(\/\\D\/g, ""\)\.slice\(0, 3\)/); // solo enteros, máximo 999
   assert.match(pedido, /\.pf-step \{[^}]*height:44px/); assert.match(pedido, /\.pf-add \{ width:44px; height:44px; border:0; border-radius:50%/);
@@ -78,7 +78,7 @@ test("Inicio: saludo por hora de Madrid, «hoy» solo con la regla de siempre, p
   assert.match(cli, /timeZone: "Europe\/Madrid", hour: "numeric"/); assert.match(cli, /"Buenos días" : h < 21 \? "Buenas tardes" : "Buenas noches"/);
   assert.match(cli, /fetch\("\/catalogo\/aviso"\)[^\n]*j\?\.entregaHoy/); // la misma regla del servidor (Medina del Campo, laborable, antes de las 10:00)
   assert.match(cli, /\.in-foto \{ width:44px; height:44px; margin-left:calc\(-1 \* var\(--s3\)\)/); // miniaturas solapadas
-  assert.match(cli, /Empieza tu primer pedido/); assert.match(cli, /"Lo más pedido"/); assert.match(cli, /"Lo habitual"/);
+  assert.match(cli, /Empieza tu primer pedido/); assert.match(cli, /"Lo más pedido"/); assert.match(cli, /"Los 5 artículos que más consumes"/);
   assert.match(cli, /\.in-prod \{[^}]*width:148px/);
   assert.match(cli, /j\.ayuda && \(j\.ayuda\.tel \|\| j\.ayuda\.horario \|\| j\.ayuda\.whatsappHref\)/);
   assert.match(cli, /if \(!j\?\.fijo \|\| !j\.hoy\.toca \|\| j\.hoy\.yaPidio\) return;/); // «Revisar y enviar» solo el día que toca
@@ -142,10 +142,10 @@ test("direcciones guardadas: lista con «Quitar», casilla para guardar una nuev
   assert.match(pedido, /\.dirop \{[^}]*min-height:48px/);
 });
 
-test("Inicio: fila «Ofertas» con la etiqueta de % o € y la fecha de fin, antes de «Lo habitual»", () => {
+test("Inicio: fila «Ofertas» con la etiqueta de % o € y la fecha de fin, antes de «Los 5 artículos que más consumes»", () => {
   const cli = leer("./cliente.html");
   assert.match(cli, /sec\.appendChild\(el\("h3", null, "Ofertas"\)\)/); assert.match(cli, /" · hasta el " \+ o\.hasta/);
-  assert.ok(cli.indexOf('"Ofertas"') < cli.indexOf('"Lo habitual"'));
+  assert.ok(cli.indexOf('"Ofertas"') < cli.indexOf('"Los 5 artículos que más consumes"'));
   assert.match(cli, /\.vm-inicio \.in-oferta \{ position:absolute;/);
 });
 
@@ -228,7 +228,7 @@ test("tanda 2 (inicio y diseño general): atajos sin recorte, contenedor único,
 
 test("tanda 3 (catálogo): barra de categoría con fondo, subcategorías como chips, «150 de N» con carga automática, grupos de habituales, etiqueta aparte, «¿Te falta algo?» ordenado, selector de 44 px, formato y accesos directos", () => {
   assert.match(pedido, /\.cab-cat \{ position:sticky; top:0; z-index:4; background:var\(--bg\);/); // 6
-  assert.match(pedido, /nav = \{ cat, sub: cat && sub === null \? "\*" : sub \}/); assert.match(pedido, /className = "subchips"/); // 12
+  assert.match(pedido, /nav = \{ cat, sub: cat && cat !== FAVS && sub === null \? /); assert.match(pedido, /renderSubTarjetas\(list, c\)/); /* con varias subcategorías, tarjetas propias; con una, directo a los artículos */ assert.match(pedido, /className = "subchips"/); // 12
   assert.match(pedido, /Mostrando \$\{limite\} de \$\{items\.length\}/); assert.match(pedido, /new IntersectionObserver\(es => \{ if \(es\[0\]\.isIntersecting\) mas\(\); \}/); // 3
   assert.match(pedido, /const conGrupos = false;/); // el orden de cada sección es fijo (ya no se separa «lo que sueles pedir» arriba)
   assert.match(pedido, /lc\.className = "pf-compras"/); assert.doesNotMatch(pedido, /\[p\.marca, tab === "all" && p\.count > 0 \? "Lo compras"/); // 4

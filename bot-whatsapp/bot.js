@@ -163,20 +163,20 @@ export function habitualProducts(customer, { hoy = ahora() } = {}) {
   for (const o of customer?.orders ?? []) {
     if (String(o.date) < desde) continue;
     for (const l of o.lines) {
-      const st = stats.get(l.productId) ?? { count: 0, lastDate: "", lastQty: l.qty };
-      st.count++;
+      const st = stats.get(l.productId) ?? { count: 0, units: 0, lastDate: "", lastQty: l.qty };
+      st.count++; st.units += Math.max(0, Number(l.qty) || 0); // veces pedido y unidades de TODAS las compras de los últimos 6 meses (a3ERP + las hechas en la app)
       if (o.date >= st.lastDate) Object.assign(st, { lastDate: o.date, lastQty: l.qty });
       stats.set(l.productId, st);
     }
   }
-  for (const u of customer?.usual ?? []) if (!stats.has(u.productId)) stats.set(u.productId, { count: 1, lastDate: "", lastQty: u.qty });
+  for (const u of customer?.usual ?? []) if (!stats.has(u.productId)) stats.set(u.productId, { count: 1, units: Math.max(0, Number(u.qty) || 0), lastDate: "", lastQty: u.qty });
   return [...stats]
     .map(([id, st]) => {
       const p = CATALOG.find((x) => x.id === id);
       return p && { ...p, ...st };
     })
     .filter(Boolean)
-    .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate));
+    .sort((a, b) => b.count - a.count || b.units - a.units || b.lastDate.localeCompare(a.lastDate)); // los que más consume: más veces comprado y, si empatan, más unidades
 }
 
 // ---- Mensajes interactivos de WhatsApp (límites: lista 10 filas, botones 3; títulos 24 y 20 caracteres) ----
@@ -476,16 +476,17 @@ function pedidoLibre(s, texto, lead = "") {
 
 // Tabla de un pedido para la web (cantidad · producto · importe); el texto del mensaje sigue siendo el respaldo para WhatsApp
 const finito = (n) => (Number.isFinite(n) ? n : null);
+const pudDe = (amount, uds) => (Number.isFinite(amount) && uds > 0 ? Math.round((amount / uds) * 1000) / 1000 : null); // precio por unidad (ya con descuento) de una línea
 function tablaPedido(titulo, items, subtitulo = "", o = null) {
   const g = o?.guardado;
   if (g?.length && g.every((l) => Number.isFinite(l.amount))) { // pedido hecho en la aplicación: se enseñan los precios e importes de ESE día, no los de hoy
     const t = totals(g.map((l) => ({ amount: l.amount, vat: l.vat })), !!o.re);
-    return { titulo, subtitulo: "Precios del día del pedido", filas: g.map((l) => ({ cant: `${l.qty} ${l.qty === 1 ? "ud" : "uds"}`, nombre: l.name ?? CATALOG.find((x) => String(x.id) === l.productId)?.name ?? l.productId, importe: l.amount })), total: finito(Math.round(t.total * 100) / 100), conIva: true, ...(o?.doc ? { doc: String(o.doc) } : {}) };
+    return { titulo, subtitulo: "Precios del día del pedido", filas: g.map((l) => ({ cant: `${l.qty} ${l.qty === 1 ? "ud" : "uds"}`, nombre: l.name ?? CATALOG.find((x) => String(x.id) === l.productId)?.name ?? l.productId, importe: l.amount, pud: pudDe(l.amount, l.qty) })), total: finito(Math.round(t.total * 100) / 100), conIva: true, ...(o?.doc ? { doc: String(o.doc) } : {}) };
   }
   const imp = importes(items);
   return { // pedido de a3ERP (sin precios guardados): importes con los precios de hoy, sin dejar nunca un hueco en blanco
     titulo, subtitulo: subtitulo || "Precios de hoy (orientativos)",
-    filas: items.map((i, k) => ({ cant: cantidadH(i), nombre: i.name, importe: finito(imp.lines[k]?.amount) })),
+    filas: items.map((i, k) => ({ cant: cantidadH(i), nombre: i.name, importe: finito(imp.lines[k]?.amount), pud: pudDe(imp.lines[k]?.amount, i.unit === "caja" ? i.qty * (upbOf(CATALOG.find((x) => String(x.id) === String(i.id))) ?? 1) : i.qty) })),
     total: finito(Math.round(total(items) * 100) / 100), conIva: true, ...(o?.doc ? { doc: String(o.doc) } : {}),
   };
 }

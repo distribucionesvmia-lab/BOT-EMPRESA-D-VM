@@ -210,3 +210,32 @@ test("fotos: si el nombre del archivo no es un código, se empareja por el NOMBR
   assert.ok(p.aviso.some((x) => /por el NOMBRE/.test(x)));
   assert.equal(a.aplicar("fotos", z).fotosGuardadas, 1);
 });
+
+test("productos: los nuevos con IVA desconocido se dejan fuera, pero NO frenan el resto del Excel", () => {
+  const { a, catalogDb } = montar();
+  a.aplicar("productos", prod(["1", "AGUA", "0,50", "RED10", "6", "No", "No"]), { fichero: "a.xlsx" });
+  const v = prod(["1", "AGUA", "0,60", "RED10", "6", "No", "No"], ["9", "RARO", "3,00", "XYZ", "1", "No", "No"]);
+  const p = a.vistaPrevia("productos", v);
+  assert.equal(p.aplicable, true); // antes quedaba bloqueado entero
+  assert.ok(p.aviso.some((x) => /NO se añaden/.test(x)));
+  a.aplicar("productos", v);
+  const act = Object.fromEntries(catalogDb.list({ activeOnly: false }).map((x) => [x.id, x]));
+  assert.equal(act["1"].price, 0.6); // el cambio sí se aplica
+  assert.equal(act["9"], undefined); // el de IVA raro no se añade
+});
+
+test("productos: un nuevo sin IVA toma el IVA más usado de su misma subfamilia (y se avisa)", () => {
+  const { a, catalogDb } = montar();
+  const cab = [...CAB_P, "Cód. familia para estadísticas"];
+  const f = (...x) => libro([cab, ...x]);
+  a.aplicar("productos", f(["1", "AGUA", "0,50", "RED10", "6", "No", "No", "10.1"], ["2", "AGUA2", "0,50", "RED10", "6", "No", "No", "10.1"], ["3", "VINO", "5", "ORD21", "6", "No", "No", "21.1"]), { fichero: "a.xlsx" });
+  const v = f(["1", "AGUA", "0,50", "RED10", "6", "No", "No", "10.1"], ["2", "AGUA2", "0,50", "RED10", "6", "No", "No", "10.1"], ["3", "VINO", "5", "ORD21", "6", "No", "No", "21.1"],
+    ["8", "AGUA NUEVA", "1,00", "XYZ", "6", "No", "No", "10.1"], ["9", "VINO NUEVO", "7", "XYZ", "6", "No", "No", "21.1"]);
+  const p = a.vistaPrevia("productos", v);
+  assert.equal(p.aplicable, true);
+  assert.ok(p.aviso.some((x) => /se les ha puesto el que más se usa/.test(x)));
+  a.aplicar("productos", v);
+  const act = Object.fromEntries(catalogDb.list({ activeOnly: false }).map((x) => [x.id, x]));
+  assert.equal(act["8"].vat, 10);
+  assert.equal(act["9"].vat, 21);
+});

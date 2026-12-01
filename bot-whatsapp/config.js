@@ -17,7 +17,7 @@ export const EMPRESA_EMAIL = () => envTexto("PRIVACY_EMAIL") || "oficina@distrib
 export const HORARIO_REPARTO = () => envTexto("HORARIO_REPARTO"); // p. ej. «Lunes a viernes, de 8:00 a 14:00»
 const ayudaEnv = envTexto;
 export const AYUDA = {
-  telefono: ayudaEnv("AYUDA_TEL") || "635 09 80 44", // teléfono de la oficina (se puede cambiar con AYUDA_TEL)
+  telefono: ayudaEnv("AYUDA_TEL") || "636 97 12 66", // teléfono de la oficina (se puede cambiar con AYUDA_TEL)
   whatsapp: ayudaEnv("AYUDA_WHATSAPP") || "636 97 12 66", // WhatsApp de la oficina (se puede cambiar con AYUDA_WHATSAPP)
   horario: ayudaEnv("AYUDA_HORARIO") || "De 7:00 a 15:00", // horario de atención (se puede cambiar con AYUDA_HORARIO)
 };
@@ -45,7 +45,7 @@ export const BUSINESS = {
   currency: "€",
   info: "📍 Calle Ejemplo 123\n🕘 Lunes a viernes, 9:00–18:00\n🚚 Envíos a toda la ciudad en 24–48 h",
   priceNote: "Precios sin IVA; abajo tienes el total con IVA. Los confirmamos al preparar el pedido.",
-  payment:"Te enviaremos el enlace o los datos de pago cuando confirmemos tu pedido.",
+  payment:"La forma de pago será la habitual que tienes como cliente.",
 };
 
 export const PRODUCTS = [

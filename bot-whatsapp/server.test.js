@@ -688,7 +688,7 @@ test("USO: el catálogo anota contadores (repetir, abandono, pedido) sin datos p
 
 test("AYUDA y «LO MÁS PEDIDO»: /api/ayuda es público y solo trae teléfono y horario de la oficina; el catálogo trae «top» sin datos personales", async () => {
   const j = (await call("GET", "/api/ayuda")).json;
-  assert.equal(j.ayuda.telHref, "tel:+34635098044"); assert.equal(j.ayuda.horario, "De 7:00 a 15:00"); assert.equal(j.ayuda.whatsappHref, "https://wa.me/34636971266"); // datos de la oficina
+  assert.equal(j.ayuda.telHref, "tel:+34636971266"); assert.equal(j.ayuda.horario, "De 7:00 a 15:00"); assert.equal(j.ayuda.whatsappHref, "https://wa.me/34636971266"); // datos de la oficina
   const enlace = (await call("GET", "/api/admin/exportaciones", { admin: true })).status; assert.equal(enlace, 200);
   const cat = (await call("GET", "/catalogo/datos", { cookie: await (async () => { const r = await call("POST", "/api/login-nif", { body: { nif: "123456", empresa: "ejemplo" } }); return r.cookie; })() })).json;
   if (cat && cat.products) { assert.ok(Array.isArray(cat.top)); assert.ok(cat.top.every((id) => typeof id === "string")); assert.ok("ayuda" in cat); }
@@ -1186,7 +1186,7 @@ test("BENCH 10: enlace de invitación de la oficina: un solo uso, caduca, se gua
   assert.equal(inv.ok, true); assert.match(inv.url, /\/entrar\/[\w-]{43}$/); assert.match(inv.texto, /^Hola .*este es tu enlace para pedir a Distribuciones Valentín Martín: http/); assert.match(inv.whatsapp, /^https:\/\/wa\.me\/\d*\?text=/); assert.ok(inv.caduca > new Date().toISOString());
   const ruta = new URL(inv.url).pathname;
   // GET (lo que hace la vista previa de WhatsApp) NO lo gasta: solo enseña un botón
-  const g1 = await fetch(BASE + ruta); const h1 = await g1.text(); assert.equal(g1.status, 200); assert.match(h1, /<button type="submit">Entrar<\/button>/); assert.equal(g1.headers.get("cache-control"), "no-store"); assert.equal(g1.headers.get("referrer-policy"), "no-referrer"); assert.equal(h1.includes(inv.cliente), false); // ni siquiera dice de quién es
+  const g1 = await fetch(BASE + ruta); const h1 = await g1.text(); assert.equal(g1.status, 200); assert.match(h1, /<button type="submit">Entrar<\/button>/); assert.equal(g1.headers.get("cache-control"), "no-store"); assert.equal(g1.headers.get("referrer-policy"), "no-referrer"); assert.equal(h1.includes(inv.cliente), true); assert.match(h1, /<img src="data:image\/png;base64,/); assert.equal(/<title>[^<]*<\/title>/.exec(h1)[0].includes(inv.cliente), false); // decisión de la empresa (1/12/2026): la bienvenida lleva el logo y el nombre del cliente en el cuerpo, pero NUNCA en el título (vistas previas)
   assert.equal((await fetch(BASE + ruta)).status, 200);
   // POST: entra como ese cliente y se gasta
   const p1 = await fetch(BASE + ruta, { method: "POST", redirect: "manual" }); assert.equal(p1.status, 303); assert.equal(p1.headers.get("location"), "/cliente#invitacion");
@@ -1731,4 +1731,16 @@ test("DIRECCIÓN DE LOS ENLACES: se puede fijar desde el panel, se rechaza una i
   assert.equal((await dir()).json.fijada, "https://pedidos.ejemplo-vm.es");
   assert.equal((await dir({ direccion: "" })).status, 200); // vaciar vuelve a la detectada
   assert.match(fs.readFileSync(new URL("./empresa.html", import.meta.url), "utf8").replace(/\r\n/g, "\n"), /id="inv-base-g"/);
+});
+
+test("ARTÍCULOS DEL PANEL: mismo orden de categorías que el cliente, familia en cada fila, descarga de fotos solo de internet y miniatura del panel", async () => {
+  const l = (await call("GET", "/api/admin/articulos", { admin: true })).json;
+  assert.ok(l.filas.length && l.categorias.length && "familia" in l.filas[0] && "subcategoria" in l.filas[0]);
+  const orden = l.categorias.map((c) => c.id), vistas = []; for (const x of l.filas) if (!vistas.includes(x.categoriaId)) vistas.push(x.categoriaId);
+  assert.deepEqual(vistas, orden.filter((c) => vistas.includes(c)), "las filas salen agrupadas por categoría en el mismo orden que el desplegable");
+  const desc = (url, admin = true) => fetch(BASE + "/api/admin/fotos/descargar", { method: "POST", headers: { ...(admin ? { Authorization: `Bearer ${ADMIN}` } : {}), "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+  assert.ok([401, 403].includes((await desc("https://example.com/a.jpg", false)).status));
+  for (const u of ["http://127.0.0.1:3000/health", "http://localhost/x.png", "http://192.168.1.5/x.png", "ftp://example.com/a.jpg", "file:///etc/passwd", "no es una dirección"]) { const r = await desc(u); assert.equal(r.status, 400, u); assert.ok((await r.json()).error); }
+  assert.equal((await call("GET", "/api/admin/foto/NOEXISTE9?t=m", { admin: true })).status, 404);
+  assert.match(fs.readFileSync(new URL("./empresa.html", import.meta.url), "utf8").replace(/\r\n/g, "\n"), /fotoDeArrastre/);
 });

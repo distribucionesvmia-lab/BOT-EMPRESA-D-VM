@@ -8,7 +8,7 @@ import path from "node:path";
 import { parseClientesXlsx, extractPhones, extractEmails } from "./clientes-import.js";
 import { parseNumber, PRECIO_MAXIMO } from "./productos-import.js";
 import { nifKeys } from "./nif-key.js";
-import { parseHistorialXlsx, recortarPedidos } from "./historial-import.js";
+import { parseHistorialXlsx, recortarPedidos, hace, MESES_HABITUALES } from "./historial-import.js";
 import { parseConsumoXlsx, esCabeceraConsumo } from "./consumo-import.js";
 import { unzip, readXlsx, filasConFoto } from "./xlsx-read.js";
 import { leerExcel, saltosDePrecio } from "./actualizar-productos.js";
@@ -79,7 +79,29 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     // Si el Excel trae su propia columna «Categoría», manda esa.
     // Si el Excel no trae el código de familia, los productos que ya existen conservan su categoría (reclasificar solo por el nombre sería peor que lo que ya hay); los nuevos se clasifican siempre.
     const existentes = new Set(actual.map((p) => String(p.id)));
-    const nuevos = lista.map((p) => ({ ...p, ...(p.category || (existentes.has(p.id) && !p.family) ? {} : clasificar(p, familias)) }));
+    // Un producto NUEVO sin tipo de IVA conocido toma el IVA que más se usa en su misma subfamilia de a3ERP (o, si no hay, en su familia o su categoría): decisión de la empresa.
+    // Si no hay ningún artículo parecido con IVA, no se añade (no se inventa) y se avisa. Se apunta cuáles se han asignado para revisarlos.
+    const fam = (p) => String(p.family ?? "").trim().replace(/\.+$/, "");
+    const ivaMasUsado = (pool, claves) => { // claves: de lo más concreto a lo más general
+      for (const k of claves) {
+        if (!k) continue;
+        const n = new Map();
+        for (const q of pool) if (q.vat != null && k.f(q) === k.v) n.set(q.vat, (n.get(q.vat) ?? 0) + 1);
+        if (n.size) return [...n.entries()].sort((x, y) => y[1] - x[1])[0][0];
+      }
+      return null;
+    };
+    const pool = [...actual, ...lista.filter((p) => p.vat !== undefined)];
+    const ivaAsignado = [], fueraIva = new Set();
+    const nuevosSinIva = lista.filter((p) => !existentes.has(p.id) && p.vat === undefined && p.active !== false);
+    for (const p of nuevosSinIva) {
+      const f = fam(p), cat = p.category || clasificar(p, familias).category;
+      const claves = [f && { f: fam, v: f }, f.includes(".") && { f: (q) => fam(q).split(".")[0], v: f.split(".")[0] }, cat && { f: (q) => q.category, v: cat }];
+      const iva = ivaMasUsado(pool, claves);
+      if (iva != null && [4, 10, 21].includes(Number(iva))) { p.vat = Number(iva); ivaAsignado.push(p); } else fueraIva.add(p.id);
+    }
+    const sinIvaNuevos = lista.filter((p) => fueraIva.has(p.id));
+    const nuevos = lista.filter((p) => !fueraIva.has(p.id)).map((p) => ({ ...p, ...(p.category || (existentes.has(p.id) && !p.family) ? {} : clasificar(p, familias)) }));
     const cmp = compararProductos(actual, nuevos, { sinPrecioIds });
     // Código de familia de a3ERP de cada artículo («1.1», «27.3»…): ordena los pedidos, el Excel para a3ERP y el histórico (ordenfamilia.js). Se guarda aparte, sin anotarlo en el historial de cambios del artículo.
     const famDe = (p) => String(p.family ?? "").trim().replace(/\.+$/, "");
@@ -90,8 +112,8 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     const aviso = descuentoTarifaActivo() ? [...dtos.aviso] : [];
     if (!descuentoTarifaActivo()) { dtos.confirmar.length = 0; const q = dtos.detalle.length; if (q) aviso.push(`Los artículos no llevan descuento de tarifa (los descuentos son solo de cada cliente): se quitan ${q} descuentos antiguos de artículos.`); }
     if (activos >= 20 && lista.length < activos * MIN_RATIO) aviso.push(`El Excel tiene ${lista.length} productos y hay ${activos} activos: parece incompleto. No se puede aplicar.`);
-    const sinIva = cmp.anadidos.filter((p) => p.vat === undefined).length;
-    if (sinIva) aviso.push(`${sinIva} productos nuevos tienen un código de IVA sin porcentaje conocido: no se pueden añadir hasta que se indique su tipo.`);
+    if (ivaAsignado.length) aviso.push(`${ivaAsignado.length} productos nuevos no traían un IVA conocido: se les ha puesto el que más se usa en su misma familia de productos (${[4, 10, 21].map((t) => [t, ivaAsignado.filter((p) => p.vat === t).length]).filter(([, n]) => n).map(([t, n]) => `${n} al ${t} %`).join(", ")}). Revísalos: ${ivaAsignado.slice(0, 20).map((p) => `${p.id} ${p.name} (${p.vat} %)`).join("; ")}${ivaAsignado.length > 20 ? "…" : ""}.`);
+    if (sinIvaNuevos.length) aviso.push(`${sinIvaNuevos.length} productos nuevos tienen un IVA sin porcentaje conocido y no hay ningún artículo parecido para copiarlo: NO se añaden ahora (el resto del Excel sí se aplica): ${sinIvaNuevos.slice(0, 10).map((p) => `${p.id} ${p.name}`).join("; ")}.`);
     // Fotos del Excel: solo se guardan las de productos que aún no tienen foto. Nunca sustituyen a una foto ya guardada (las del Excel son miniaturas
     // de baja calidad: no deben pisar fotos buenas subidas en un ZIP). Se avisa de las que son de poca resolución.
     let fotosNuevas = 0, fotosBajaCalidad = 0;
@@ -126,7 +148,7 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     if (famCambian) aviso.push(`${famCambian} artículos guardarán su código de familia de a3ERP (es lo que ordena los pedidos, el Excel y el histórico: familia, subfamilia y artículo).`);
     const hayCambios = !!(cmp.anadidos.length || cmp.quitados.length || cmp.modificados.length || cmp.reactivados.length || fotosNuevas || famCambian);
     return {
-      resumen, detalle, aviso, lectura, confirmar, aplicable: hayCambios && !aviso.some((x) => /No se puede aplicar|no se pueden añadir/.test(x)),
+      resumen, detalle, aviso, lectura, confirmar, aplicable: hayCambios && !aviso.some((x) => /No se puede aplicar/.test(x)),
       aplicar() {
         const resultado = aplicarProductos(actual, nuevos);
         const r = catalogDb.upsertProducts(resultado.map((p) => ({ ...p, unitsPerBox: p.unitsPerBox ?? null })), { partial: true, deactivateMissing: true });
@@ -223,7 +245,7 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
 
   // ---------- consumo de clientes (precio y descuento propios de cada cliente + artículos que compra) ----------
   function consumo(buf, { sinPrecios = false, soloCompras = false } = {}) {
-    const { items, nombres, stats } = parseConsumoXlsx(buf);
+    const { items, nombres, todas, stats } = parseConsumoXlsx(buf);
     if (!items.size) throw new Error("El Excel de consumo no tiene líneas válidas.");
     const sinCeros = (x) => String(x).trim().replace(/^0+(?=\d)/, ""); // «0365» y «365» son el mismo código si no hay otro igual
     const indice = (ids) => { const m = new Map(); for (const id of ids) { const k = sinCeros(id); m.set(k, m.has(k) ? null : id); } return m; };
@@ -236,7 +258,7 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     const palabras = (t) => nrm(t).split(" ").filter((w) => w.length >= 3 && !STOP.has(w));
     const mismoNombre = (excel, ...base) => { const A = palabras(excel), B = base.flatMap(palabras); if (!A.length || !B.length) return null; /* no se puede comprobar */ return A.some((w) => B.some((v) => v === w || (w.length >= 5 && v.length >= 5 && (w.startsWith(v) || v.startsWith(w))))); };
     const coma = (t) => String(t).replace(".", ","), eur = (n) => coma(`${Number(n).toFixed(4).replace(/\.?0+$/, "")} €`), pc = (n) => coma(`${Number(n)} %`);
-    const r = { desNuevos: 0, desCambian: 0, preNuevos: 0, preCambian: 0, pedNuevos: 0, iguales: 0, desconocidos: 0, otroNombre: 0, sinComprobar: 0, desCien: 0, artDesconocidos: 0, conCoincidenciaSinCeros: 0 };
+    const r = { desNuevos: 0, desCambian: 0, preNuevos: 0, preCambian: 0, pedNuevos: 0, pedCambian: 0, pedQuitan: 0, iguales: 0, desconocidos: 0, otroNombre: 0, sinComprobar: 0, desCien: 0, artDesconocidos: 0, conCoincidenciaSinCeros: 0 };
     const paraPrecios = new Map(), paraPedidos = new Map(), filas = [], noExisten = [], artSin = new Set(), otroNombre = [];
     // Resumen por tipo de línea (cada pareja cliente–artículo cae en UNA sola), con el desglose de cada una
     const grupos = { normal: [], descuento: [], regalo: [], soloPrecio: [], artSin: [], cliSin: [], otroNombre: [] };
@@ -252,9 +274,6 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
       for (const [pidRaw, it] of pares) {
         const [pid, prod] = producto(pidRaw);
         if (!pid) { r.artDesconocidos++; artSin.add(pidRaw); grupos.artSin.push({ cliente: a.name, articulo: `Código ${pidRaw}`, texto: "no está en el catálogo: sube antes «Productos y precios»", orden: 0 }); continue; }
-        const k = `${it.date}|${it.doc}`;
-        if (!docs.has(k)) docs.set(k, { doc: it.doc, date: it.date, lines: [] });
-        docs.get(k).lines.push({ productId: pid, qty: it.qty });
         { // DESCUENTO especial: lo que se le cobró (también 0 %: si la tarifa tiene descuento y a él no se le hizo, se guarda 0 %) si es distinto del que ya le sale; el 100 % (regalo) no cuenta. Es independiente del precio: un artículo a precio de tarifa puede llevar descuento propio y uno a precio especial puede llevar el suyo aparte.
           const efectivo = a.discounts[pid] ?? (descuentoTarifaActivo() ? prod.discount : 0) ?? 0;
           if (it.pct >= 100) r.desCien++; // 100 %: es un regalo, nunca se guarda como descuento del cliente
@@ -277,12 +296,26 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
           else grupos.normal.push({ ...f, texto: cambiaD || cambiaP ? `precio de tarifa ${eur(prod.price)}, sin descuento · se quita lo especial que tenía (${estado})` : `precio de tarifa ${eur(prod.price)}, sin descuento`, orden });
         }
       }
-      // historial: se AÑADEN los documentos que el cliente aún no tiene (por fecha y número); lo que ya tenía no se toca ni se borra
-      const tenidos = new Set(a.orders.map((o) => `${o.date}|${o.doc}`)), nuevosDocs = [...docs.values()].filter((o) => !tenidos.has(`${o.date}|${o.doc}`));
-      if (nuevosDocs.length) { r.pedNuevos += nuevosDocs.length; paraPedidos.set(cid, recortarPedidos([...a.orders, ...nuevosDocs])); }
+      // historial: el Excel trae TODAS las compras de los últimos 6 meses. Cada compra (fecha + nº de documento) del Excel SUSTITUYE a la que hubiera guardada con la misma clave (las cargas antiguas solo traían el último servicio de cada artículo: líneas incompletas) y las compras de los últimos 6 meses que ya no salen en el Excel se quitan (eran incompletas o falsas); lo anterior a 6 meses no se toca
+      for (const t of todas.get(cidRaw) ?? []) {
+        const [pid] = producto(t.pid); if (!pid) continue;
+        const k = `${t.date}|${t.doc}`;
+        if (!docs.has(k)) docs.set(k, { doc: t.doc, date: t.date, lines: [] });
+        const d = docs.get(k), l = d.lines.find((x) => x.productId === pid);
+        if (l) l.qty += t.qty; else d.lines.push({ productId: pid, qty: t.qty });
+      }
+      const desdeSeis = hace(MESES_HABITUALES), firma = (o) => o.lines.map((l) => `${l.productId}:${Math.floor(Number(l.qty))}`).sort().join(","), key = (o) => `${o.date}|${o.doc}`;
+      const guardados = new Map(a.orders.map((o) => [key(o), o])), nuevosDocs = [], cambiadosDocs = [];
+      for (const o of docs.values()) { const g = guardados.get(key(o)); if (!g) nuevosDocs.push(o); else if (firma(g) !== firma(o)) cambiadosDocs.push(o); }
+      const quitadosDocs = docs.size ? a.orders.filter((o) => String(o.date) >= desdeSeis && !docs.has(key(o))) : [];
+      if (nuevosDocs.length || cambiadosDocs.length || quitadosDocs.length) {
+        r.pedNuevos += nuevosDocs.length; r.pedCambian += cambiadosDocs.length; r.pedQuitan += quitadosDocs.length;
+        const sinTocar = a.orders.filter((o) => !docs.has(key(o)) && !quitadosDocs.includes(o));
+        paraPedidos.set(cid, recortarPedidos([...sinTocar, ...docs.values()]));
+      }
       if (Object.keys(precios).length || Object.keys(descuentos).length) paraPrecios.set(cid, { precios, descuentos });
-      if (!cambios.length && !nuevosDocs.length) { r.iguales++; continue; }
-      filas.push({ id: cid, nombre: a.name, pedidosNuevos: nuevosDocs.length, cambios: cambios.slice(0, 80) });
+      if (!cambios.length && !nuevosDocs.length && !cambiadosDocs.length && !quitadosDocs.length) { r.iguales++; continue; }
+      filas.push({ id: cid, nombre: a.name, pedidosNuevos: nuevosDocs.length, pedidosCambian: cambiadosDocs.length, pedidosQuitan: quitadosDocs.length, cambios: cambios.slice(0, 80) });
     }
     const cambiar = new Set([...paraPrecios.keys(), ...paraPedidos.keys()]);
     const aviso = [];
@@ -296,8 +329,9 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     if (!soloCompras) aviso.push("OJO: esta carga también calcula precios y descuentos propios a partir de la última factura y puede pisar lo cargado con los PDF de «Descuentos especiales» y «Precios especiales». Desde el panel esto ya no se usa.");
     if (cambiar.size === 0 && r.iguales === 0) aviso.push("Ningún cliente del Excel existe en la base: sube antes el Excel de clientes. No se puede aplicar.");
     const confirmar = [];
+    if (r.pedQuitan) confirmar.push(`${r.pedQuitan} compras de los últimos 6 meses que ya estaban guardadas NO salen en este Excel y se quitarán (y ${r.pedCambian} se completarán con sus líneas de verdad): este Excel pasa a ser la verdad de los últimos 6 meses de esos clientes. Confírmalo solo si el Excel trae TODO lo que consumieron esos clientes en ese tiempo.`);
     if (r.preNuevos + r.preCambian) confirmar.push(`${r.preNuevos + r.preCambian} precios propios de clientes serían DISTINTOS de la tarifa de hoy (mira «Precio · …» en el detalle). Confírmalo solo si son precios especiales de esos clientes y no una tarifa antigua: después, esos clientes pagarían ese precio aunque la tarifa cambie.`);
-    const resumen = { clientesConCambios: cambiar.size, descuentosNuevos: r.desNuevos, descuentosCambian: r.desCambian, preciosPropiosNuevos: r.preNuevos, preciosPropiosCambian: r.preCambian, pedidosNuevos: r.pedNuevos, iguales: r.iguales, desconocidos: r.desconocidos, nombreNoCoincide: r.otroNombre, lineas: stats.filas, sinFecha: stats.sinFecha };
+    const resumen = { clientesConCambios: cambiar.size, descuentosNuevos: r.desNuevos, descuentosCambian: r.desCambian, preciosPropiosNuevos: r.preNuevos, preciosPropiosCambian: r.preCambian, pedidosNuevos: r.pedNuevos, pedidosCompletados: r.pedCambian, pedidosQuitados: r.pedQuitan, iguales: r.iguales, desconocidos: r.desconocidos, nombreNoCoincide: r.otroNombre, lineas: stats.filas, sinFecha: stats.sinFecha };
     const TOPE_CAT = 300, ordena = (l) => l.map((x, k) => [x, k]).sort((a, b) => a[0].orden - b[0].orden || a[1] - b[1]).map(([x]) => ({ cliente: x.cliente, articulo: x.articulo, texto: x.texto }));
     const cat = (id, titulo, lista, extra = {}) => ({ id, titulo, total: extra.total ?? lista.length, filas: ordena(lista).slice(0, TOPE_CAT) });
     const categorias = [

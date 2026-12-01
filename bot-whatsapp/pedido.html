@@ -339,6 +339,7 @@
   .cats { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:14px; }
   .cat { border:2px solid var(--linea); border-radius:18px; background:var(--surface); padding:16px 12px; min-height:124px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; cursor:pointer; font:inherit; color:var(--texto); }
   .cat:hover, .cat:focus-visible { border-color:var(--rojo); background:var(--rojo-s); outline:none; }
+  .cat .ico.foto-fam { width:72px; height:72px; border-radius:12px; background:var(--foto-bg, #F2F2F7); display:flex; align-items:center; justify-content:center; overflow:hidden; } .cat .ico.foto-fam img { width:100%; height:100%; object-fit:contain; display:block; }
   .cat .ico { width:84px; height:84px; border-radius:16px; background:var(--surface); display:grid; place-items:center; overflow:hidden; color:#fff; font-weight:700; font-size:calc(34px / var(--k,1)); }
   .cat .ico img { width:100%; height:100%; object-fit:contain; }
   .sub .th { width:44px; height:44px; border-radius:10px; object-fit:contain; background:var(--surface); flex:none; margin-right:10px; }
@@ -1366,6 +1367,62 @@
   @media (min-width:768px) and (max-width:1023px) { .pf { grid-template-columns:128px minmax(0, 1fr) auto; } .pf-av { width:128px; height:128px; } }
   @media (min-width:1024px) { .pf-av { width:100%; max-width:230px; height:auto; aspect-ratio:1 / 1; margin:0 auto; } }
   .tl .tl-fam td { padding:var(--s3) var(--s3) var(--s1); font-size:calc(var(--t-cap) / var(--k,1)); font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:var(--text-2); background:transparent; border:0; }
+
+  /* ═══ Cabecera de categoría más baja y sin franja transparente (nov 2026) ═══ */
+  .buscar { background:var(--bg); position:relative; z-index:5; }
+  main#list { border-top:0; }
+  .cab-cat { box-shadow:0 -12px 0 var(--bg); border-bottom:0; }
+  .cab-cat .migas { gap:var(--s2); padding:var(--s1) var(--gutter) var(--s1); }
+  .cab-cat .migas button { min-height:36px; height:36px; padding:0 var(--s3) 0 var(--s1); font-size:calc(14px / var(--k,1)); gap:2px; }
+  .cab-cat .migas button svg { width:16px; height:16px; }
+  .cab-cat .migas span, .cab-cat .migas b { font-size:calc(19px / var(--k,1)); line-height:1.15; letter-spacing:-.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cab-cat .subchips { gap:6px; padding-bottom:var(--s2); }
+  .cab-cat .subchip { min-height:36px; height:36px; padding:0 var(--s3); font-size:calc(14px / var(--k,1)); }
+  .cab-cat .subchip small { font-size:calc(12px / var(--k,1)); }
+  .cab-cat:after { content:""; display:block; height:.5px; background:var(--line); }
+  .cab-ord { display:flex; gap:var(--s2); flex-wrap:nowrap; padding:var(--s2) var(--gutter, 14px) 0; background:var(--bg); }
+  .cab-ord label { flex:1 1 0; min-width:0; font-size:calc(11px / var(--k,1)); gap:1px; }
+  .cab-ord select { min-height:38px; height:38px; font-size:calc(14px / var(--k,1)); padding:0 var(--s2); text-overflow:ellipsis; }
+  .app.compacto .buscar { padding-top:6px; padding-bottom:6px; }
+  .buscar input { min-height:44px; }
+  .pf.pf-top { border:2px solid var(--ok); background:var(--ok-bg); border-radius:var(--r-card); }
+  .pregunta-nuevo { margin:var(--s4) var(--gutter); padding:var(--s4); background:var(--surface); border:1px solid var(--line); border-radius:var(--r-card); text-align:center; }
+  .pregunta-nuevo p { margin:0 0 var(--s3); font-weight:600; font-size:calc(var(--t-body) / var(--k,1)); }
+  .pregunta-botones { display:flex; gap:var(--s3); } .pregunta-botones .big { flex:1; margin:0; }
+
+  /* Tarjetas de subcategoría dentro de una categoría */
+  .ver-todo { margin:var(--s2) var(--gutter) 0; width:calc(100% - 2 * var(--gutter)); }
+
+  /* Solo cajas: precio de cada unidad bien visible en la tarjeta */
+  .pf-porud { display:block; margin-top:2px; font-size:calc(14px / var(--k,1)); font-weight:600; color:var(--text-2); }
+
+  /* botón «Volver» arriba del pedido y del resumen (en ordenador el pedido es un panel fijo: sin botón) */
+  .ped-atras { display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 16px 0 10px; margin:0 0 var(--s1) -4px; border:0; border-radius:22px; background:var(--surface); color:var(--accent); font:inherit; font-size:calc(16px / var(--k,1)); font-weight:600; cursor:pointer; }
+  .ped-atras:active { transform:scale(.97); }
+  @media (min-width:1024px) { #cart .ped-atras { display:none; } }
+
+  /* «Los 5 artículos que más consumes» del Histórico: tarjeta con margen, fondo verde suave, franja verde a la izquierda y el puesto (1-5) sobre la foto */
+  #list { counter-reset:top5; }
+  .pf.pf-top { position:relative; margin:var(--s2) var(--s2); border:1px solid color-mix(in srgb, var(--ok) 45%, transparent); border-left:5px solid var(--ok); border-radius:var(--r-card); background:color-mix(in srgb, var(--ok) 9%, var(--surface)); overflow:hidden; counter-increment:top5; }
+
+  /* Ritmo vertical común (aviso · buscador · filtro · nota · títulos): mismos márgenes laterales y aire entre bloques para que nada se pegue ni se solape */
+  .aviso { margin-top:var(--s2); margin-bottom:var(--s2); border-radius:var(--r-card); }
+  .aviso + .aviso { margin-top:0; }
+  .buscar { padding-top:var(--s1); padding-bottom:var(--s3); }
+  .filbar { padding-top:0; padding-bottom:var(--s3); row-gap:var(--s2); }
+  .filbar[hidden] { display:none; }
+  .cuenta-lista { padding-top:var(--s2); padding-bottom:var(--s2); line-height:1.35; }
+  .grp-tit { margin-top:var(--s5); margin-bottom:var(--s2); line-height:1.25; }
+  main#list > :first-child { margin-top:0; }
+
+  /* «Programa tu pedido»: botón del calendario, aparte de las fichas de día y bien visible */
+  .prog-btn { display:flex; align-items:center; gap:var(--s3); width:100%; min-height:56px; margin:var(--s3) 0 var(--s1); padding:var(--s2) var(--s4); border:2px solid var(--accent); border-radius:var(--r-card); background:var(--surface); color:var(--accent); font:inherit; text-align:left; cursor:pointer; }
+  .prog-btn svg { width:28px; height:28px; flex:none; }
+  .prog-btn .prog-t { display:flex; flex-direction:column; min-width:0; }
+  .prog-btn b { font-size:calc(var(--t-body) / var(--k,1)); font-weight:700; }
+  .prog-btn small { font-size:calc(var(--t-cap) / var(--k,1)); color:var(--text-2); }
+  .prog-btn:active { transform:scale(.98); }
+  .prog-btn.on { background:var(--accent); color:var(--on-accent); } .prog-btn.on small { color:var(--on-accent); opacity:.9; }
 </style>
 </head>
 <body>
@@ -1406,7 +1463,7 @@
   <footer hidden role="status" aria-live="polite"><button class="pill-cart" id="verCarrito" type="button" disabled><span class="pc-info"><b id="pcN">0 artículos</b><small id="pcT"></small></span><span class="pc-ver">Ver pedido</span></button></footer>
 
   <section class="screen" id="cart" hidden aria-label="Pedido">
-    <div class="ped-cab"><h2 class="ped-tit">Pedido</h2><p class="ped-sub" id="cartCount"></p></div>
+    <div class="ped-cab"><button type="button" class="ped-atras" id="cartAtras" aria-label="Volver al catálogo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button><h2 class="ped-tit">Pedido</h2><p class="ped-sub" id="cartCount"></p></div>
     <div class="aviso" id="modBanner" role="status" aria-live="polite" hidden></div>
     <div class="aviso" id="copiaPrecios2" role="status" aria-live="polite" hidden></div>
     <div class="aviso abierto" id="pendiente2" role="status" aria-live="polite" hidden></div>
@@ -1428,7 +1485,7 @@
         <label class="dirchk" id="dirGuardarLbl" hidden><input type="checkbox" id="dirGuardar"><span>Guardar esta dirección para próximos pedidos</span></label>
       </div>
       <div class="aviso aviso-min" id="avisoMin" role="status" aria-live="polite" hidden></div>
-      <div class="ped-dias" id="pedDias"><div class="ctit" id="diaTit">¿Qué día lo quieres?</div><div class="dchips" id="diaChips" role="radiogroup" aria-label="Día de entrega"></div><div class="nota" id="diaInfo" role="status" aria-live="polite"></div><div class="nota dia-aviso" id="diaAviso" role="status" aria-live="polite" hidden></div></div>
+      <div class="ped-dias" id="pedDias"><div class="ctit" id="diaTit">¿Qué día lo quieres?</div><div class="dchips" id="diaChips" role="radiogroup" aria-label="Día de entrega"></div><button type="button" class="prog-btn" id="otroDia"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="prog-t"><b>Programa tu pedido</b><small id="otroDiaSub">Elige otro día en el calendario</small></span></button><div class="nota" id="diaInfo" role="status" aria-live="polite"></div><div class="nota dia-aviso" id="diaAviso" role="status" aria-live="polite" hidden></div></div>
       <div class="card"><label for="note" class="ctit">Observaciones del pedido</label><textarea id="note" placeholder="Ej.: avísame por teléfono antes de entregar (opcional)" maxlength="200" aria-describedby="noteCnt"></textarea><div class="note-cnt" id="noteCnt" aria-live="polite">0/200</div></div>
       <div class="card fijo-card" id="fijoCard" hidden>
         <div class="ctit">Pedido fijo semanal <span class="fijo-aviso">No envía este pedido</span></div>
@@ -1446,7 +1503,7 @@
   </section>
   <!-- Paso de resumen: lo último que se ve antes de enviar. Aquí se envía; en el carrito solo se revisa -->
   <section class="screen" id="resumen" hidden aria-label="Resumen del pedido">
-    <div class="ped-cab"><h2 class="ped-tit">Revisa tu pedido</h2><p class="ped-sub">Todavía no se ha enviado nada.</p></div>
+    <div class="ped-cab"><button type="button" class="ped-atras" id="resAtras" aria-label="Volver al pedido"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button><h2 class="ped-tit">Revisa tu pedido</h2><p class="ped-sub">Todavía no se ha enviado nada.</p></div>
     <div class="body cartbody">
       <div class="aviso abierto" id="resAbierto" role="status" aria-live="polite" hidden></div>
       <h3 class="ped-h">Entrega</h3>
@@ -1482,7 +1539,7 @@ const $ = id => document.getElementById(id);
 document.addEventListener("touchstart", () => {}, { passive: true }); // Safari solo enseña :active (la escala 0,97 al pulsar) si hay un oyente de toque
 const COLORS = ["#2f8f6b", "#c0763a", "#5b7bd5", "#a1507c", "#8a8f2b", "#3c8fa6", "#b8523f", "#6c5ba8"];
 const eur = n => n.toFixed(2).replace(".", ",") + " €";
-const eurp = n => { n = Number(n); const t = Math.round(n * 1000); return (n < 1 && t % 10 !== 0 ? n.toFixed(3) : n.toFixed(2)).replace(".", ",") + " €"; }; // precio de un artículo: 2 decimales (3 solo si cuesta menos de 1 € y el tercer decimal no es cero)
+const eurp = n => Number(n).toFixed(3).replace(".", ",") + " €"; // precio de un artículo (unidad o caja): SIEMPRE con 3 decimales («0,305 €», «1,200 €»); los totales e importes de línea siguen en céntimos (2 decimales)
 let data = null, tab = "all", query = "";
 const favs = new Set(); // favoritos del cliente (solo con sesión; en el enlace de pedido del chat no hay)
 // Clave de este pedido: si se reenvía (doble clic, fallo de red), el servidor no lo duplica
@@ -1562,7 +1619,7 @@ const mitadArriba = (num, den) => (num * 2n + den) / (2n * den);
 const precioCaja = p => Number(mitadArriba(escala(p.unitsPerBox, 3) * escala(p.price, 4) * (10000n - escala(p.discount || 0, 2)) * 100n, 1000n * 10000n * 10000n)) / 100;
 const importeCent = l => Number(mitadArriba(escala(uds(l), 3) * escala(l.price, 4) * (10000n - escala(l.discount || 0, 2)) * 100n, 1000n * 10000n * 10000n));
 const importe = l => importeCent(l) / 100;
-const precioUdExacto = l => { const p = Number(l.price) * (1 - (Number(l.discount) || 0) / 100); return Number(p.toFixed(4)).toFixed(Math.max(2, (String(Number(p.toFixed(4))).split(".")[1] || "").length)).replace(".", ","); };
+const precioUdExacto = l => { const p = Number(l.price) * (1 - (Number(l.discount) || 0) / 100); return Number(p.toFixed(4)).toFixed(Math.max(3, (String(Number(p.toFixed(4))).split(".")[1] || "").length)).replace(".", ","); };
 const RE_TIPO = { 21: 5.2, 10: 1.4, 4: 0.5 };
 // Total CON IVA, como en a3ERP: bases por tipo de IVA, IVA de cada base y recargo de equivalencia si el cliente lo tiene (los dos sobre la misma base)
 function calc() {
@@ -1652,14 +1709,14 @@ function volarAlCarrito(id) {
     an.onfinish = an.oncancel = () => c.remove();
   } catch {}
 }
-// «La última vez»: lo que pidió, con su unidad (cajas si son cajas enteras; solo-cajas siempre en cajas). El primer «+» pone justo eso.
+// «La última vez»: lo que pidió, con su unidad (cajas si son cajas enteras; solo-cajas siempre en cajas). El primer «+» empieza en 1 (con esa unidad).
 function ultimaVez(p) {
   const L = Math.floor(Number(p.lastQty)); if (!(L > 0)) return null;
   const k = p.unitsPerBox;
   if (k && (p.soloCaja || L % k === 0)) { const c = p.soloCaja ? Math.max(1, Math.ceil(L / k)) : L / k; return { qty: Math.min(999, c), unit: "caja", texto: `${c} ${c === 1 ? "caja" : "cajas"}` + (k > 1 ? ` (${c * k} uds)` : "") }; }
   return { qty: Math.min(999, L), unit: "ud", texto: `${L} ${L === 1 ? "ud" : "uds"}` };
 }
-function primerMas(p) { const u = ultimaVez(p); if (!u) return setQty(p.id, 1); if (!p.soloCaja && p.unitsPerBox) unitOf.set(p.id, u.unit); setQty(p.id, u.qty); }
+function primerMas(p) { const u = ultimaVez(p); if (!u) return setQty(p.id, 1); if (!p.soloCaja && p.unitsPerBox) unitOf.set(p.id, u.unit); setQty(p.id, 1); } // empieza en 1 (con la unidad de la última vez: caja o ud); la última vez solo se enseña en el texto, ya no se añade de golpe
 function setQty(id, n) {
   const antes = qty.get(id) || 0, u = unitOf.get(id), nota = notes.get(id);
   bumpId = id; if (n > antes) { vibra(); const t = Date.now(); if (t - (setQty.ult || 0) < 900) aviso(`${productoPorId.get(id)?.name ?? "Artículo"}: ahora llevas ${Math.max(0, Math.floor(Number(n) || 0))}`); setQty.ult = t; } // dos toques seguidos no pasan en silencio
@@ -1863,7 +1920,7 @@ function abrirFicha(p) {
   if (p.unitsPerBox) fila("Unidades por caja", String(p.unitsPerBox));
   const hayDto = Number(p.discount) > 0;
   fila(esKilo(p.name) ? "Precio por kg" : "Precio por unidad", hayDto ? `<s>${eurp(p.price)}</s> <b>${eurp(precioUd(p))}</b> <span class="pf-dto">−${String(p.discount).replace(".", ",")} %</span>` : eurp(p.price), true);
-  if (p.unitsPerBox) fila("Precio por caja", eur(precioCaja(p)));
+  if (p.unitsPerBox) fila("Precio por caja", eurp(precioCaja(p)));
   fila("IVA", `${String(p.vat ?? 21).replace(".", ",")} % (los precios van sin IVA)`);
   if (p.oferta) fila("Oferta", "Vale" + (p.oferta.hasta ? " hasta el " + p.oferta.hasta.split("-").reverse().join("/") : " ahora"));
   c.appendChild(tabla);
@@ -1891,19 +1948,20 @@ function row(p) {
   if (p.nombreCorto && p.nombreCorto !== p.name) n.title = p.name;
   const c = document.createElement("div"); c.className = "pf-sec"; // el código de producto no se muestra
   const pk = /(\d+)\s*[xX×]\s*(\d+)/.exec(p.name), esPack = /\bpack\b/i.test(p.name) || (pk && Number(pk[1]) * Number(pk[2]) > 1);
-  if (p.unitsPerBox) c.textContent = "Caja de " + p.unitsPerBox + " · " + eur(precioCaja(p)); else if (esPack) c.textContent = pk && Number(pk[1]) * Number(pk[2]) > 1 ? "Pack de " + Number(pk[1]) * Number(pk[2]) : "Pack"; else c.textContent = esKilo(p.name) ? "Se vende por kilos" : "Por unidades"; // se dice siempre el formato y la unidad de venta
+  if (p.unitsPerBox) c.textContent = "Caja de " + p.unitsPerBox + " · " + eurp(precioCaja(p)); else if (esPack) c.textContent = pk && Number(pk[1]) * Number(pk[2]) > 1 ? "Pack de " + Number(pk[1]) * Number(pk[2]) : "Pack"; else c.textContent = esKilo(p.name) ? "Se vende por kilos" : "Por unidades"; // se dice siempre el formato y la unidad de venta
   { const med = medidasDeNombre(p.name); if (med.length) c.textContent += " · " + med.join(" · "); } // las medidas, aunque el nombre salga recortado
   const pr = document.createElement("div"); pr.className = "pf-pr";
   const price = document.createElement("b"); const ud = document.createElement("span"); ud.className = "pf-ud";
-  const enCaja = !!p.unitsPerBox && unit(p.id) === "caja", fmtP = enCaja ? eur : eurp; // el precio es de lo que se pide: la caja (con sus unidades) o la unidad
+  const enCaja = !!p.unitsPerBox && unit(p.id) === "caja", fmtP = eurp; // el precio es de lo que se pide: la caja (con sus unidades) o la unidad
   ud.textContent = enCaja ? ` /caja (${p.unitsPerBox} ud)` : (esKilo(p.name) ? " /kg" : esPack ? " /pack" : " /ud");
   if (Number(p.discount) > 0) { const viejo = document.createElement("s"); viejo.className = "pf-viejo"; viejo.textContent = fmtP(enCaja ? Number(p.price) * p.unitsPerBox : Number(p.price)); price.textContent = fmtP(enCaja ? precioCaja(p) : precioUd(p)); pr.append(viejo, price, ud); } // precio original tachado y el neto (el que se factura) al lado
   else { price.textContent = fmtP(enCaja ? precioCaja(p) : Number(p.price)); pr.append(price, ud); }
   if (p.discount) { const dto = document.createElement("span"); dto.className = "pf-dto"; dto.textContent = ` −${String(p.discount).replace(".", ",")} %`; pr.appendChild(dto); }
+  if (p.unitsPerBox > 1 && (p.soloCaja || enCaja)) { const pu = document.createElement("span"); pu.className = "pf-porud"; pu.textContent = eurp(precioUd(p)) + (esKilo(p.name) ? " /kg" : " cada unidad"); pr.appendChild(pu); } // cuando se pide por cajas (o es solo cajas): se ve también lo que cuesta cada unidad
   if (p.oferta) { const of = document.createElement("span"); of.className = "pf-oferta"; of.textContent = "OFERTA" + (p.oferta.hasta ? " hasta el " + p.oferta.hasta.split("-").reverse().slice(0, 2).join("/") : ""); pr.appendChild(of); }
   if (tab === "all" && p.count > 0) { const lc = document.createElement("span"); lc.className = "pf-compras"; lc.textContent = "Lo compras"; pr.appendChild(lc); } // etiqueta aparte del nombre, junto al precio
   info.append(n, c, pr);
-  { const uv = tab === "hab" ? ultimaVez(p) : null; if (uv) { const ul = document.createElement("div"); ul.className = "pf-ultima"; ul.textContent = "La última vez: " + uv.texto; info.appendChild(ul); } }
+  { const uv = tab === "hab" ? ultimaVez(p) : null; if (uv) { const ul = document.createElement("div"); ul.className = "pf-ultima"; ul.textContent = "En tu último pedido: " + uv.texto; info.appendChild(ul); } }
   if (p.ia) { const ia = document.createElement("div"); ia.className = "pf-ia"; ia.textContent = "Imagen orientativa"; av.appendChild(ia); }
   if (data.favs) {
     const f = document.createElement("button"); f.type = "button"; f.className = "pf-fav"; const on = favs.has(p.id);
@@ -1960,7 +2018,7 @@ function conTransicion(fn) {
   const h = document.documentElement; h.classList.add("vt-lista");
   try { const t = document.startViewTransition(fn); t.finished.finally(() => h.classList.remove("vt-lista")); } catch { h.classList.remove("vt-lista"); fn(); }
 }
-const irA = (cat, sub) => conTransicion(() => { if (cat !== nav.cat) { ordenCat = "hab"; marcaCat = ""; } animarLista = true; limite = 150; nav = { cat, sub: cat && sub === null ? "*" : sub }; $("list").scrollTop = 0; renderList(); }); // entrar en una categoría enseña ya sus productos (las subcategorías son chips arriba)
+const irA = (cat, sub) => conTransicion(() => { if (cat !== nav.cat) { ordenCat = "hab"; marcaCat = ""; } animarLista = true; limite = 150; nav = { cat, sub: cat && cat !== FAVS && sub === null ? ((((data.tree || []).find(x => x.id === cat) || {}).subs || []).length > 1 ? null : "*") : cat && sub === null ? "*" : sub }; $("list").scrollTop = 0; renderList(); }); // entrar en una categoría enseña ya sus productos (las subcategorías son chips arriba)
 // Foto representativa de una sección: un producto suyo con foto (se prefiere el más típico de la sección); sin foto, una letra de color
 const PREFIERE = { cafe: /capsula|molido|grano|natural/i, pascual: /leche/i, vinos: /ribera|crianza|reserva|verdejo|rueda|cava/i, aguas: /\bagua\b|bezoya/i, despensa: /aceite|oliva/i, refrigerados: /queso|jamon|chorizo|salchich/i, "f-hosteleria-y-menaje": /\bvaso|copa/i };
 function fotoDe(cat, sub) {
@@ -2011,9 +2069,11 @@ function renderCategorias(list) {
   const g = document.createElement("div"); g.className = "cats";
   for (const c of data.tree) {
     const b = document.createElement("button"); b.type = "button"; b.className = "cat";
-    const i = document.createElement("span"); i.className = "ico"; i.innerHTML = iconoCat(c.id); // icono de línea de la categoría (sin foto de un producto al azar)
+    const i = document.createElement("span"); i.className = "ico";
+    const tf = c.top && (escritorio() ? c.top.img : c.top.mini || c.top.img); // foto del artículo MÁS VENDIDO de la familia (el servidor la elige); sin foto, el icono de línea
+    if (tf) { i.classList.add("foto-fam"); const im = document.createElement("img"); im.src = tf; im.alt = ""; im.width = 72; im.height = 72; im.decoding = "async"; im.loading = "lazy"; i.appendChild(im); } else i.innerHTML = iconoCat(c.id);
     const n = document.createElement("b"); n.textContent = c.nombre;
-    const k = document.createElement("small"); k.textContent = c.count + (c.count === 1 ? " producto" : " productos");
+    const k = document.createElement("small"); k.textContent = c.count + (c.count === 1 ? " artículo" : " artículos");
     b.append(i, n, k); b.onclick = () => irA(c.id, null); g.appendChild(b);
   }
   list.appendChild(g);
@@ -2024,7 +2084,23 @@ function migas(list, texto, atras, etiqueta = "Catálogo") {
   const t = document.createElement("span"); t.innerHTML = texto;
   m.append(b, t); list.appendChild(m);
 }
-const esc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); // también las comillas: esc() se usa dentro de atributos (src="${esc(…)}")
+function renderSubTarjetas(list, c) { // tarjetas de subcategoría (foto del más vendido + «N artículos»), como las de las categorías
+  migas(list, `<b>${esc(c.nombre)}</b>`, () => irA(null, null));
+  const todo = document.createElement("button"); todo.type = "button"; todo.className = "sub todo ver-todo";
+  todo.innerHTML = `<span>Ver todo ${esc(c.nombre)}</span><small>${c.count} ›</small>`; todo.onclick = () => irA(c.id, "*"); list.appendChild(todo);
+  const g = document.createElement("div"); g.className = "cats";
+  for (const s of c.subs) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cat";
+    const i = document.createElement("span"); i.className = "ico";
+    const tf = s.top && (escritorio() ? s.top.img : s.top.mini || s.top.img);
+    if (tf) { i.classList.add("foto-fam"); const im = document.createElement("img"); im.src = tf; im.alt = ""; im.width = 72; im.height = 72; im.decoding = "async"; im.loading = "lazy"; i.appendChild(im); } else i.innerHTML = iconoCat(c.id);
+    const n = document.createElement("b"); n.textContent = s.nombre;
+    const k = document.createElement("small"); k.textContent = s.count + (s.count === 1 ? " artículo" : " artículos");
+    b.append(i, n, k); b.onclick = () => irA(c.id, s.id); g.appendChild(b);
+  }
+  list.appendChild(g);
+}
 function renderSubs(list, c) {
   migas(list, `<b>${esc(c.nombre)}</b>`, () => irA(null, null));
   const g = document.createElement("div"); g.className = "subs";
@@ -2032,7 +2108,7 @@ function renderSubs(list, c) {
   todo.innerHTML = `<span>Ver todo ${esc(c.nombre)}</span><small>${c.count}</small>`; todo.onclick = () => irA(c.id, "*"); g.appendChild(todo);
   for (const s of c.subs) {
     const b = document.createElement("button"); b.type = "button"; b.className = "sub";
-    const ph = fotoDe(c.id, s.id);
+    const ph = (s.top && { img: s.top.img, mini: s.top.mini }) || fotoDe(c.id, s.id); // la del más vendido de la subfamilia
     b.innerHTML = `<span class="sl">${ph ? `<img class="th" src="${esc(fotoMini(ph))}" alt="">` : ""}<span>${esc(s.nombre)}</span></span><small>${s.count} ›</small>`; b.onclick = () => irA(c.id, s.id); g.appendChild(b);
   }
   list.appendChild(g);
@@ -2160,6 +2236,7 @@ function pintarRecientes() {
   for (const x of r) { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.setAttribute("aria-label", "Buscar de nuevo " + x); b.onpointerdown = ev => ev.preventDefault(); b.onclick = () => { $("q").value = x; query = x; limite = 150; fMarca = fFormato = null; renderList(); }; g.appendChild(b); }
   box.appendChild(g);
 }
+let preguntaNuevoNo = false; // «¿Quieres añadir algún producto nuevo?»: si dice que no, no vuelve a salir hasta recargar
 let ordenCat = "hab", marcaCat = ""; // orden y marca elegidos dentro de una categoría grande
 let limite = 150; // productos pintados a la vez; «Mostrar más» amplía
 let soloCantidad = false; // filtro de la pestaña de habituales: ocultar los artículos sin cantidad marcada
@@ -2222,10 +2299,12 @@ function renderList() {
     if (nav.cat === FAVS) { renderFavoritos(list); return entrada(list, ".pf"); } // «Mis favoritos»: una sección más del catálogo (entra en el historial del navegador como cualquier categoría)
     const c = data.tree.find(x => x.id === nav.cat);
     if (!c) { nav = { cat: null, sub: null }; return renderCategorias(list); }
+    if (nav.sub === null && c.subs.length > 1) { renderSubTarjetas(list, c); return entrada(list, ".cat"); } // categoría con varias subcategorías: sus propias tarjetas
     if (nav.sub === null) nav.sub = "*";
     cabecera = () => { // barra fija con fondo: «‹ Catálogo», el nombre y, si hay varias, las subcategorías como chips
       const w = document.createElement("div"); w.className = "cab-cat";
-      migas(w, `<b>${esc(c.nombre)}</b>`, () => irA(null, null), "Catálogo");
+      const variasSubs = c.subs.length > 1, subActual = variasSubs && nav.sub !== "*" ? c.subs.find(x => x.id === nav.sub) : null;
+      migas(w, `<b>${esc(subActual ? subActual.nombre : c.nombre)}</b>`, variasSubs ? () => irA(c.id, null) : () => irA(null, null), variasSubs ? c.nombre : "Catálogo");
       if (c.subs.length > 1) {
         const ch = document.createElement("div"); ch.className = "subchips"; ch.setAttribute("role", "group"); ch.setAttribute("aria-label", "Subcategorías de " + c.nombre);
         const chip = (txt, n, on, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "subchip"; b.setAttribute("aria-pressed", String(on)); b.append(txt + " "); const sm = document.createElement("small"); sm.textContent = n; b.appendChild(sm); b.onclick = fn; ch.appendChild(b); };
@@ -2238,9 +2317,9 @@ function renderList() {
         const sel = (etq, opts, val, fn) => { const l = document.createElement("label"); l.textContent = etq; const s = document.createElement("select"); for (const [k, t] of opts) { const o = document.createElement("option"); o.value = k; o.textContent = t; if (k === val) o.selected = true; s.appendChild(o); } s.onchange = () => fn(s.value); l.appendChild(s); ct.appendChild(l); };
         sel("Ordenar", [["hab", "Orden habitual (a3ERP)"], ["nombre", "Nombre (A–Z)"], ["pa", "Precio: de menor a mayor"], ["pd", "Precio: de mayor a menor"]], ordenCat, v => { ordenCat = v; limite = 150; $("list").scrollTop = 0; renderList(); });
         if (marcasCat.length > 1) sel("Marca", [["", "Todas"], ...marcasCat.map(m => [m, m])], marcaCat, v => { marcaCat = v; limite = 150; $("list").scrollTop = 0; renderList(); });
-        w.appendChild(ct);
+        w.ordenar = ct; // va justo debajo de la barra fija, pero NO fija: se va al bajar
       }
-      list.appendChild(w);
+      list.appendChild(w); if (w.ordenar) list.appendChild(w.ordenar);
     };
   }
   let items = data.products.filter(p => (tab === "all" || p.count > 0 || favs.has(p.id) || q) && (!q || orden.has(p.id)) && (!filtra || qty.get(p.id) > 0)
@@ -2281,7 +2360,8 @@ function renderList() {
     }
     return;
   }
-  if (tab === "hab" && !q) items = items.slice().sort((a, b) => compararFamilias(a.fam, b.fam) || (b.count || 0) - (a.count || 0) || compararCodigos(a.id, b.id)); // por familia, subfamilia y artículo (como en a3ERP); dentro de cada subfamilia, lo que más pide primero
+  const topIds = new Set(); // «Histórico»: SIN grupo destacado (decisión de la empresa, 25/11/2026): todos los artículos juntos, en orden de familia, subfamilia y artículo (a3ERP)
+  if (tab === "hab" && !q) items = items.slice().sort((a, b) => compararFamilias(a.fam, b.fam) || compararCodigos(a.id, b.id));
   else if (arbol && ordenCat === "nombre") items = items.slice().sort(cmpNombre);
   else if (arbol && (ordenCat === "pa" || ordenCat === "pd")) items = items.slice().sort((a, b) => (ordenCat === "pa" ? 1 : -1) * (precioUd(a) - precioUd(b)) || cmpNombre(a, b));
   else if (arbol) { // ORDEN FIJO dentro de cada sección: subcategoría (como en el árbol), código de familia/subfamilia de a3ERP, código de artículo y, si no hay código de familia, el nombre. Lo que ya compra NO sube arriba (eso está en «Lo habitual» y en la etiqueta «Lo compras»)
@@ -2297,14 +2377,23 @@ function renderList() {
   if (items.length > limite) { const info = document.createElement("div"); info.className = "cuenta-lista"; info.setAttribute("role", "status"); info.textContent = `Mostrando ${limite} de ${items.length}`; list.appendChild(info); }
   const conGrupos = false; // ya no se separa «lo que sueles pedir» arriba: el orden de la sección es fijo
   const subsVarias = arbol && ordenCat === "hab" && nav.sub === "*" && new Set(items.map(p => p.sub)).size > 1; let subPrev = null; // título por subcategoría cuando se ve toda la categoría
-  let grupo = null, famPrev = null;
+  let grupo = null, famPrev = null, grupoTop = null;
   items.slice(0, limite).forEach(p => {
     if (conGrupos && (p.count > 0 ? "hab" : "resto") !== grupo) { grupo = p.count > 0 ? "hab" : "resto"; const t = document.createElement("h3"); t.className = "grp-tit"; t.textContent = grupo === "hab" ? "Lo que sueles pedir" : "Todo lo demás"; list.appendChild(t); }
     if (subsVarias && p.sub !== subPrev) { subPrev = p.sub; const t = document.createElement("h3"); t.className = "grp-tit"; t.textContent = marcaDe(p) || ""; if (t.textContent) list.appendChild(t); }
-    list.appendChild(row(p));
+    if (tab === "hab" && !q) { const esTop = topIds.has(p.id); if (esTop !== grupoTop) { grupoTop = esTop; const t = document.createElement("h3"); t.className = "grp-tit"; t.textContent = esTop ? "Los 5 artículos que más consumes" : "Otros artículos de los últimos 6 meses"; list.appendChild(t); } }
+    const fr = row(p); if (tab === "hab" && !q && topIds.has(p.id)) fr.classList.add("pf-top"); list.appendChild(fr);
   });
   entrada(list, ".pf");
   if (obsMas) { obsMas.disconnect(); obsMas = null; }
+  if (tab === "hab" && !q && items.length && items.length <= limite && !preguntaNuevoNo) { // al final del Histórico: ¿algún artículo nuevo del catálogo?
+    const pq = document.createElement("div"); pq.className = "pregunta-nuevo"; pq.setAttribute("role", "group"); pq.setAttribute("aria-label", "¿Quieres añadir algún producto nuevo del catálogo?");
+    const t = document.createElement("p"); t.textContent = "¿Quieres añadir algún producto nuevo del catálogo?"; pq.appendChild(t);
+    const fl = document.createElement("div"); fl.className = "pregunta-botones";
+    const si = document.createElement("button"); si.type = "button"; si.className = "big"; si.textContent = "Sí"; si.onclick = () => cambiarTab("all");
+    const no = document.createElement("button"); no.type = "button"; no.className = "big sec"; no.textContent = "No"; no.onclick = () => { preguntaNuevoNo = true; pq.remove(); aviso("Vale. Cuando quieras, revisa tu pedido."); };
+    fl.append(si, no); pq.appendChild(fl); list.appendChild(pq);
+  }
   if (items.length > limite) {
     const m = document.createElement("button"); m.type = "button"; m.className = "big sec"; m.style.margin = "12px 14px"; m.style.width = "calc(100% - 28px)"; // sin esto el botón se salía 28 px y la lista se movía de lado
     const mas = () => { const alto = list.scrollTop; limite += 150; renderList(); list.scrollTop = alto; };
@@ -2436,6 +2525,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && !pe
 // Categorías y subcategorías en el orden de a3ERP: primero la que tiene el código de familia más bajo (la leche de Pascual, etc.); sin código de familia, al final y como estaban
 function ordenarArbol(d) {
   if (!d || !(d.tree || []).length) return;
+  if (d.tree.every(c => typeof c.o === "number")) { d.tree = d.tree.slice().sort((a, b) => a.o - b.o); for (const c of d.tree) c.subs = (c.subs || []).slice().sort((a, b) => (a.o ?? 99) - (b.o ?? 99)); return; } // catálogo por tipo: el servidor ya manda el orden
   const minimo = new Map(); // «cat» y «cat/sub» → menor código de familia de sus artículos
   for (const p of d.products) { const f = limpiaFam(p.fam); if (!f) continue; for (const k of [p.cat, p.cat + "/" + p.sub]) { const m = minimo.get(k); if (m === undefined || compararFamilias(f, m) < 0) minimo.set(k, f); } }
   // sin código de familia en los artículos (aún no se ha subido el Excel de a3ERP), se usa el del mapa de categorías del servidor (data.famOrden, por nombre)
@@ -2713,7 +2803,7 @@ function pintarSugs() {
     if (p.img) { const i = document.createElement("img"); i.src = fotoMini(p); i.alt = ""; i.decoding = "async"; i.loading = "lazy"; i.width = 56; i.height = 56; i.onerror = () => i.remove(); im.appendChild(i); }
     const tx = document.createElement("span"); tx.className = "sug-tx"; const n = document.createElement("b"); n.textContent = nombreVisible(p); n.title = p.name; const pr = document.createElement("small"); // nombre en hasta 2 líneas (no cortado en una) y, debajo, el formato (caja/pack/medidas) y el precio: así se distinguen las variantes
     const pkS = /(\d+)\s*[xX×]\s*(\d+)/.exec(p.name), fmtS = p.unitsPerBox ? (p.soloCaja ? `Solo cajas de ${p.unitsPerBox}` : `Caja de ${p.unitsPerBox}`) : (/\bpack\b/i.test(p.name) || (pkS && Number(pkS[1]) * Number(pkS[2]) > 1) ? "Pack" : "Por unidades"), medS = medidasDeNombre(p.name);
-    pr.textContent = [fmtS, ...medS].join(" · ") + " · " + (p.soloCaja && p.unitsPerBox ? `${eur(precioCaja(p))} la caja` : eurp(p.price) + (esKilo(p.name) ? " /kg" : " /ud"));
+    pr.textContent = [fmtS, ...medS].join(" · ") + " · " + (p.soloCaja && p.unitsPerBox ? `${eurp(precioCaja(p))} la caja · ${eurp(precioUd(p))} /ud` : eurp(p.price) + (esKilo(p.name) ? " /kg" : " /ud"));
     tx.append(n, pr);
     const mas = document.createElement("button"); mas.type = "button"; mas.className = "sug-mas"; mas.setAttribute("aria-label", "Añadir " + p.name);
     mas.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>';
@@ -2785,6 +2875,7 @@ $("q").addEventListener("keydown", e => { if (e.key === "Escape") { $("sugs").hi
 $("q").addEventListener("search", () => anotarBusqueda($("q").value)); // Enter o la X de borrar
 $("verCarrito").onclick = $("cartIcon").onclick = () => count() && showCart(true);
 $("keep").onclick = () => showCart(false);
+$("cartAtras").onclick = () => showCart(false);
 document.querySelectorAll("#cart .cartbody, #resumen .cartbody").forEach(b => b.addEventListener("scroll", () => b.closest(".screen").classList.toggle("compacta", b.scrollTop > 24), { passive: true })); // la cabecera se encoge al bajar
 function ajustaCuenta() { const b = $("cuentaBtn"), h = document.querySelector("header"); if (!b || !h || !h.offsetWidth) return; b.classList.remove("solo-icono"); if (h.scrollWidth > h.clientWidth + 1) b.classList.add("solo-icono"); } // con texto si cabe; solo icono si no
 try { const h = document.querySelector("header"); new ResizeObserver(ajustaCuenta).observe(h); new MutationObserver(ajustaCuenta).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] }); } catch {}
@@ -2865,6 +2956,7 @@ $("revisar").onclick = () => {
   pintarPasoResumen(); pintaRed(); $("errRes").textContent = ""; $("resumen").hidden = false; $("resumen").querySelector(".body").scrollTop = 0; $("confirm").focus({ preventScroll: true });
 };
 $("resVolver").onclick = () => ($("resumen").hidden = true);
+$("resAtras").onclick = () => ($("resumen").hidden = true);
 $("confirm").onclick = async () => {
   const eb = $("errRes"); eb.textContent = "";
   if (navigator.onLine === false) return pendienteSinRed(eb); // sin cobertura: no se envía
@@ -2899,7 +2991,8 @@ function pintarDias() {
     ficha(titulo, sub, diaElegido === o.date, () => { diaPersonal = false; elegirDia(o.date); }, null, data.plazos?.[o.date]?.corto);
   }
   const otro = diaPersonal && diaElegido ? largo(diaElegido).replace(/^./, c => c.toUpperCase()) : null;
-  ficha("Otro día", otro ? otro.split(" ").slice(1).join(" ") : "Calendario", !!otro, abrirCal, "otroDia");
+  const prog = $("otroDia"); prog.onclick = abrirCal; prog.classList.toggle("on", !!otro); prog.setAttribute("aria-pressed", String(!!otro)); // botón aparte y bien visible: «Programa tu pedido» (calendario)
+  $("otroDiaSub").textContent = otro ? "Elegido: " + otro + " · pulsa para cambiarlo" : "Elige otro día en el calendario";
   $("diaInfo").textContent = diaElegido ? "Entrega: " + largo(diaElegido).replace(/^./, c => c.toUpperCase()) + (diaPersonal ? "" : ". Cámbialo si prefieres otro día.") : "Elige un día: es obligatorio para enviar el pedido.";
   pintarPlazo(); pintarAvisoDia();
 }

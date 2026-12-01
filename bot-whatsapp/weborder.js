@@ -26,6 +26,7 @@ export function accesosDe(tree) {
   for (const [titulo, re] of quiero) {
     let mejor = null;
     for (const c of tree ?? []) for (const s of c.subs ?? []) if (re.test(s.nombre) && (!mejor || s.count > mejor.count)) mejor = { cat: c.id, sub: s.id, count: s.count };
+    if (!mejor && /^cervezas?$/i.source === re.source) { const c = (tree ?? []).find((x) => re.test(x.nombre)); if (c) mejor = { cat: c.id, sub: "*", count: c.count }; } // categoría «Cervezas» (catálogo por tipo)
     if (mejor) out.push({ nombre: titulo, ...mejor });
   }
   return out;
@@ -66,8 +67,9 @@ export function webProducts(customer, catalog, habitualProducts, imgOf = () => n
       ...(imgOf(String(p.id)) && iaOf(String(p.id)) ? { ia: true } : {}), // la foto está generada con IA (se avisa en pequeño)
       lastQty: habit.get(p.id)?.lastQty ?? null,
       count: habit.get(p.id)?.count ?? 0,
+      units: habit.get(p.id)?.units ?? 0,
     }))
-    .sort((a, b) => b.count - a.count || claveOrdenNombre(a.name).localeCompare(claveOrdenNombre(b.name), "es"))
+    .sort((a, b) => b.count - a.count || b.units - a.units || claveOrdenNombre(a.name).localeCompare(claveOrdenNombre(b.name), "es"))
     .filter((p) => !sinCoste(p)) // precio 0 o descuento del 100 % (el precio y el descuento ya son los de ESTE cliente): no se vende
     .filter((p, i, todos) => todos.findIndex((x) => x.id === p.id) === i && String(p.name ?? "").trim()) // mismo código solo una vez; sin nombre, no hay tarjeta
     .reduce((acc, p) => { // mismo nombre, precio y caja → se enseña uno: el que el cliente ya compra o, si no, el de código menor
@@ -123,7 +125,7 @@ export function webOrderFromBody(body, customer, { key, phone, at = new Date().t
   const catalog = new Map(catalogList.map((p) => [String(p.id), p]));
   const merged = new Map();
   for (const l of Array.isArray(body?.lines) ? body.lines : []) {
-    const p = catalog.get(String(l?.id));
+    const p = typeof l?.id === "string" || typeof l?.id === "number" ? catalog.get(String(l.id)) : undefined; // el código tiene que ser texto o número: una lista o un objeto no se convierte en «A»
     const qty0 = Math.floor(Number(l?.qty));
     // Unidades o cajas; las cajas solo valen para artículos que se venden en cajas
     const hayCajas = Number.isInteger(p?.unitsPerBox) && p.unitsPerBox > 1;
@@ -134,7 +136,9 @@ export function webOrderFromBody(body, customer, { key, phone, at = new Date().t
     if (p && qty >= 1 && qty <= 999) {
       const k = `${p.id}|${unit}`;
       const prev = merged.get(k);
-      merged.set(k, { id: p.id, name: p.name, price: p.price, qty: (prev?.qty ?? 0) + qty, unit, ...((lineNote || prev?.note) && { note: lineNote || prev.note }) });
+      const suma = (prev?.qty ?? 0) + qty;
+      if (suma > 999) return { error: "Cantidad demasiado grande para un artículo (máximo 999). Si necesitas más, llámanos." }; // antes las líneas repetidas se sumaban sin tope: 1.000 líneas de 999 = 999.000 unidades
+      merged.set(k, { id: p.id, name: p.name, price: p.price, qty: suma, unit, ...((lineNote || prev?.note) && { note: lineNote || prev.note }) });
     }
   }
   const items = [...merged.values()];

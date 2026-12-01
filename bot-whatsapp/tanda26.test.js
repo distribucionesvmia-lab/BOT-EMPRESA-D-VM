@@ -50,3 +50,10 @@ test("investigar-fijo: dice en qué copia desapareció un pedido fijo y quién l
   assert.equal(investigar(dir, "OTRO")[0].fijos.length, 0); // filtra por cliente
   assert.deepEqual(fs.readdirSync(dir).map((f) => [f, fs.statSync(path.join(dir, f)).mtimeMs]), antes); // no ha tocado ni un archivo
 });
+
+test("Enlace de acceso: la ventana del código dice que es OPCIONAL y que sin él solo se entra con el enlace", () => {
+  const html = fs.readFileSync(new URL("./cliente.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(html, /<b>Es opcional\.<\/b> Puedes <b>no poner ningún código<\/b>: entonces solo podrás entrar con el enlace que te ha enviado Enrique/);
+  assert.match(html, /Crear mi código de entrada \(opcional\)/);
+  assert.match(html, /Ahora no: entraré solo con mi enlace/);
+});
