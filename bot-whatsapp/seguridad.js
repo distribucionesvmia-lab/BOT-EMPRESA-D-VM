@@ -124,8 +124,12 @@ const esLocal = (ip) => ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127
  * { motivo, espera } (segundos) si hay que cortar. Cuenta peticiones por dirección y minuto; pasado el tope bloquea
  * 10 min (y el doble, el cuádruple… si reincide, hasta 24 h). Lo estático (fotos, estilos) tiene su propio tope más alto.
  */
-export function crearEscudo({ porMinuto = 300, estaticoPorMinuto = 1500, banMin = 10, ahora = () => Date.now(), maxIps = 20000 } = {}) {
-  const cuentas = new Map(), bloqueos = new Map(), castigos = new Map();
+export function crearEscudo({ porMinuto = 300, estaticoPorMinuto = 1500, banMin = 10, ahora = () => Date.now(), maxIps = 20000, almacen = null, permitidas = [] } = {}) {
+  const cuentas = new Map(), bloqueos = new Map(), castigos = new Map(), nunca = new Set(permitidas.map((x) => String(x).trim()).filter(Boolean));
+  // Robots de rutas de ataque: 1.ª vez 24 h, 2.ª 30 días, 3.ª y siguientes 1 año (una dirección compartida podría ser de un cliente de verdad, por eso no es «para siempre»).
+  const ESCALA_ESCANER = [24 * 3600e3, 30 * 86400e3, 365 * 86400e3], largos = new Map();
+  const guardaLargos = () => { if (!almacen) return; try { const t = ahora(); for (const [k, v] of largos) if (t > v.hasta) largos.delete(k); almacen.guardar(JSON.stringify([...largos].slice(-5000))); } catch {} };
+  if (almacen) try { const t = ahora(); for (const [ip, v] of JSON.parse(almacen.cargar() ?? "[]")) if (v?.hasta > t) { largos.set(ip, v); bloqueos.set(ip, { hasta: v.hasta, motivo: "busca-rutas-de-ataque" }); castigos.set(ip, v.veces ?? 1); } } catch {} // los bloqueos largos sobreviven a los reinicios
   const limpia = (t) => { for (const [k, v] of cuentas) if (t - v.t > 60_000) cuentas.delete(k); for (const [k, v] of bloqueos) if (t > v.hasta) bloqueos.delete(k); };
   const bloquea = (ip, motivo, t, base = banMin * 60_000) => {
     const veces = (castigos.get(ip) ?? 0) + 1; castigos.set(ip, veces); if (castigos.size > maxIps) castigos.clear();
@@ -139,7 +143,13 @@ export function crearEscudo({ porMinuto = 300, estaticoPorMinuto = 1500, banMin 
       const t = ahora();
       const b = bloqueos.get(ip);
       if (b) { if (t < b.hasta) return { motivo: b.motivo, espera: Math.ceil((b.hasta - t) / 1000) }; bloqueos.delete(ip); }
-      if (RUTA_DE_ESCANER.test(ruta)) return bloquea(ip, "busca-rutas-de-ataque", t, 30 * 60_000);
+      if (RUTA_DE_ESCANER.test(ruta)) {
+        if (nunca.has(ip)) return null;
+        const veces = (castigos.get(ip) ?? 0) + 1, dur = ESCALA_ESCANER[Math.min(veces, ESCALA_ESCANER.length) - 1];
+        castigos.set(ip, veces); if (castigos.size > maxIps) castigos.clear();
+        bloqueos.set(ip, { hasta: t + dur, motivo: "busca-rutas-de-ataque" }); largos.set(ip, { hasta: t + dur, veces }); guardaLargos();
+        return { motivo: "busca-rutas-de-ataque", espera: Math.ceil(dur / 1000), nuevo: true };
+      }
       if (cuentas.size > maxIps) limpia(t);
       const estatico = /^\/(estatico|img|icono-|captura-|apple-touch|favicon)/.test(ruta);
       const k = ip + (estatico ? "|e" : "|d"), tope = estatico ? estaticoPorMinuto : porMinuto;

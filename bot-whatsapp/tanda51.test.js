@@ -38,3 +38,27 @@ test("server.js no se cae si el catálogo está vacío (getCatalog() devuelve nu
   const s = readFileSync(new URL("./server.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.ok(!/\(await getCatalog\(\)\)\.filter/.test(s), "usar ?. con el catálogo: puede ser null");
 });
+
+test("escudo: los robots de rutas de ataque quedan bloqueados 24 h, luego 30 días y luego 1 año, y no se les perdona al reiniciar", () => {
+  let t = 5_000_000, guardado = null;
+  const almacen = { cargar: () => guardado, guardar: (j) => { guardado = j; } };
+  const e = crearEscudo({ ahora: () => t, almacen });
+  const DIA = 86400e3;
+  assert.equal(e.revisa("203.0.113.77", "/.env").espera, 24 * 3600, "1.ª vez: 24 h");
+  t += DIA + 1000; assert.equal(e.revisa("203.0.113.77", "/cliente"), null, "pasadas 24 h vuelve a poder entrar…");
+  assert.equal(e.revisa("203.0.113.77", "/wp-login.php").espera, 30 * 86400, "…y si reincide: 30 días");
+  assert.ok(guardado && JSON.parse(guardado).length >= 1, "el bloqueo largo se guarda");
+  // «reinicio» del programa: un escudo nuevo lo recuerda
+  const e2 = crearEscudo({ ahora: () => t, almacen });
+  assert.ok(e2.revisa("203.0.113.77", "/cliente"), "tras reiniciar sigue bloqueada");
+  t += 31 * DIA; assert.equal(e2.revisa("203.0.113.77", "/cliente"), null);
+  assert.equal(e2.revisa("203.0.113.77", "/.git/config").espera, 365 * 86400, "3.ª vez: 1 año");
+  assert.equal(e2.revisa("203.0.113.88", "/.env").espera, 24 * 3600, "otra dirección empieza de cero");
+});
+
+test("escudo: las direcciones de la lista «nunca bloquear» y la propia máquina pasan siempre; un guardado roto no tira el programa", () => {
+  const e = crearEscudo({ permitidas: ["198.51.100.50", " "] });
+  assert.equal(e.revisa("198.51.100.50", "/.env"), null);
+  assert.ok(e.revisa("198.51.100.51", "/.env"));
+  assert.doesNotThrow(() => crearEscudo({ almacen: { cargar: () => "esto no es json", guardar: () => { throw new Error("disco lleno"); } } }).revisa("203.0.113.9", "/.env"));
+});

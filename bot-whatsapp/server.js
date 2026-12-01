@@ -1081,7 +1081,7 @@ async function appRoutes(req, res, url) {
 
 // Escudo general: en la app pública frena inundaciones y escáneres por dirección (ESCUDO=0 lo apaga; ESCUDO_POR_MINUTO cambia el tope). No actúa en la app de la empresa (red local) ni en pruebas.
 const escudo = clientEnabled && !adminEnabled && process.env.ESCUDO !== "0" && process.env.DEMO !== "1" && (!process.env.VM_TEST || process.env.ESCUDO === "1")
-  ? crearEscudo({ porMinuto: Number(process.env.ESCUDO_POR_MINUTO ?? 300), estaticoPorMinuto: Number(process.env.ESCUDO_ESTATICO_POR_MINUTO ?? 1500) }) : null;
+  ? crearEscudo({ porMinuto: Number(process.env.ESCUDO_POR_MINUTO ?? 300), estaticoPorMinuto: Number(process.env.ESCUDO_ESTATICO_POR_MINUTO ?? 1500), permitidas: String(process.env.ESCUDO_NUNCA_BLOQUEAR ?? "").split(","), almacen: { cargar: () => getAccountsDb().ajuste("escudo_bloqueos"), guardar: (j) => getAccountsDb().ajusteGuardar("escudo_bloqueos", j) } }) : null;
 // Calentamiento ANTES de abrir el puerto: tras cada actualización el programa se reinicia; así el primer cliente no espera a preparar las páginas (minimizar CSS/JS, huellas), el índice de fotos ni el árbol de categorías. Si algo falla aquí, no pasa nada: se hará en la primera visita, como antes.
 if (clientEnabled) { try { const t0 = Date.now(); cuerpoCliente(); empaquetar(page("pedido.html").toString(), "pedido"); imgs(); webTree(catalogNow()); console.log(`Calentamiento listo en ${Date.now() - t0} ms`); } catch (e) { console.error("Calentamiento (no es grave):", e.message); } }
 const panelExtra = String(process.env.PANEL_IPS_EXTRA ?? "").split(/[,;\s]+/).filter(Boolean);
