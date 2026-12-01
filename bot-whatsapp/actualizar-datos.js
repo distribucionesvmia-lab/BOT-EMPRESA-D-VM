@@ -79,9 +79,28 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     // Si el Excel trae su propia columna «Categoría», manda esa.
     // Si el Excel no trae el código de familia, los productos que ya existen conservan su categoría (reclasificar solo por el nombre sería peor que lo que ya hay); los nuevos se clasifican siempre.
     const existentes = new Set(actual.map((p) => String(p.id)));
-    // Un producto NUEVO sin tipo de IVA conocido no se añade (no se supone el IVA), pero no frena el resto del Excel: solo se deja fuera y se avisa.
-    const sinIvaNuevos = lista.filter((p) => !existentes.has(p.id) && p.vat === undefined && p.active !== false);
-    const fueraIva = new Set(sinIvaNuevos.map((p) => p.id));
+    // Un producto NUEVO sin tipo de IVA conocido toma el IVA que más se usa en su misma subfamilia de a3ERP (o, si no hay, en su familia o su categoría): decisión de la empresa.
+    // Si no hay ningún artículo parecido con IVA, no se añade (no se inventa) y se avisa. Se apunta cuáles se han asignado para revisarlos.
+    const fam = (p) => String(p.family ?? "").trim().replace(/\.+$/, "");
+    const ivaMasUsado = (pool, claves) => { // claves: de lo más concreto a lo más general
+      for (const k of claves) {
+        if (!k) continue;
+        const n = new Map();
+        for (const q of pool) if (q.vat != null && k.f(q) === k.v) n.set(q.vat, (n.get(q.vat) ?? 0) + 1);
+        if (n.size) return [...n.entries()].sort((x, y) => y[1] - x[1])[0][0];
+      }
+      return null;
+    };
+    const pool = [...actual, ...lista.filter((p) => p.vat !== undefined)];
+    const ivaAsignado = [], fueraIva = new Set();
+    const nuevosSinIva = lista.filter((p) => !existentes.has(p.id) && p.vat === undefined && p.active !== false);
+    for (const p of nuevosSinIva) {
+      const f = fam(p), cat = p.category || clasificar(p, familias).category;
+      const claves = [f && { f: fam, v: f }, f.includes(".") && { f: (q) => fam(q).split(".")[0], v: f.split(".")[0] }, cat && { f: (q) => q.category, v: cat }];
+      const iva = ivaMasUsado(pool, claves);
+      if (iva != null && [4, 10, 21].includes(Number(iva))) { p.vat = Number(iva); ivaAsignado.push(p); } else fueraIva.add(p.id);
+    }
+    const sinIvaNuevos = lista.filter((p) => fueraIva.has(p.id));
     const nuevos = lista.filter((p) => !fueraIva.has(p.id)).map((p) => ({ ...p, ...(p.category || (existentes.has(p.id) && !p.family) ? {} : clasificar(p, familias)) }));
     const cmp = compararProductos(actual, nuevos, { sinPrecioIds });
     // Código de familia de a3ERP de cada artículo («1.1», «27.3»…): ordena los pedidos, el Excel para a3ERP y el histórico (ordenfamilia.js). Se guarda aparte, sin anotarlo en el historial de cambios del artículo.
@@ -93,7 +112,8 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
     const aviso = descuentoTarifaActivo() ? [...dtos.aviso] : [];
     if (!descuentoTarifaActivo()) { dtos.confirmar.length = 0; const q = dtos.detalle.length; if (q) aviso.push(`Los artículos no llevan descuento de tarifa (los descuentos son solo de cada cliente): se quitan ${q} descuentos antiguos de artículos.`); }
     if (activos >= 20 && lista.length < activos * MIN_RATIO) aviso.push(`El Excel tiene ${lista.length} productos y hay ${activos} activos: parece incompleto. No se puede aplicar.`);
-    if (sinIvaNuevos.length) { const cods = [...new Set(sinIvaNuevos.map((p) => p.vatCode).filter(Boolean))].slice(0, 5); aviso.push(`${sinIvaNuevos.length} productos nuevos tienen un código de IVA sin porcentaje conocido${cods.length ? ` (${cods.join(", ")})` : ""}: NO se añaden ahora (el resto del Excel sí se aplica); se añadirán cuando se indique su tipo.`); }
+    if (ivaAsignado.length) aviso.push(`${ivaAsignado.length} productos nuevos no traían un IVA conocido: se les ha puesto el que más se usa en su misma familia de productos (${[4, 10, 21].map((t) => [t, ivaAsignado.filter((p) => p.vat === t).length]).filter(([, n]) => n).map(([t, n]) => `${n} al ${t} %`).join(", ")}). Revísalos: ${ivaAsignado.slice(0, 20).map((p) => `${p.id} ${p.name} (${p.vat} %)`).join("; ")}${ivaAsignado.length > 20 ? "…" : ""}.`);
+    if (sinIvaNuevos.length) aviso.push(`${sinIvaNuevos.length} productos nuevos tienen un IVA sin porcentaje conocido y no hay ningún artículo parecido para copiarlo: NO se añaden ahora (el resto del Excel sí se aplica): ${sinIvaNuevos.slice(0, 10).map((p) => `${p.id} ${p.name}`).join("; ")}.`);
     // Fotos del Excel: solo se guardan las de productos que aún no tienen foto. Nunca sustituyen a una foto ya guardada (las del Excel son miniaturas
     // de baja calidad: no deben pisar fotos buenas subidas en un ZIP). Se avisa de las que son de poca resolución.
     let fotosNuevas = 0, fotosBajaCalidad = 0;

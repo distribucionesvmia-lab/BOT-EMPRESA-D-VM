@@ -819,3 +819,6 @@ Un solo contenedor centrado (`--ancho`: 720 px en tablet, 1240 px en ordenador) 
 
 ## Ritmo vertical común del catálogo (25/11/2026)
 - Último bloque del `<style>` de `pedido.html` («Ritmo vertical común»): el aviso verde, el buscador, «Ver solo lo que he marcado», la nota de la lista y los títulos comparten margen lateral y llevan aire entre sí (el aviso ya no es una píldora de 2 líneas pegada al buscador). Solo CSS. Prueba: `tanda94.test.js`. No probado en un móvil real.
+
+## Productos nuevos sin IVA conocido (1/12/2026, a petición de la empresa)
+- En «Productos y precios» (`productos()` de `actualizar-datos.js`), un producto NUEVO cuyo código de IVA no tiene porcentaje conocido **toma el IVA que más se usa en su misma subfamilia de a3ERP** (si no hay, en su familia; si no, en su categoría), solo si sale 4, 10 o 21. La vista previa lo avisa con la lista («Revísalos»). Si no hay ningún artículo parecido, ese producto NO se añade y avisa, **pero ya no bloquea el resto del Excel** (antes quedaba sin botón «Aplicar»). El «SRE» sigue siendo 4 %. Prueba: `actualizar-datos.test.js`. No probado con el Excel real.
