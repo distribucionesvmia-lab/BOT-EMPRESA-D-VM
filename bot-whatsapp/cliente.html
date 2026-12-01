@@ -1087,7 +1087,7 @@
   <div class="vm-modal" id="m-codigo" hidden>
     <form class="vm-card" id="f-codigo" role="dialog" aria-modal="true" aria-labelledby="t-codigo" autocomplete="off" novalidate>
       <h2 id="t-codigo">Cambiar mi código de entrada</h2>
-      <p id="c-nota" hidden><b>Ya estás dentro.</b> Pon ahora tu código de entrada y la próxima vez entrarás con tu teléfono, sin enlaces.</p>
+      <p id="c-nota" hidden style="background:var(--ok-bg,#EAF6EE);border-left:4px solid var(--ok,#1B7F3B);border-radius:10px;padding:10px 12px"><b>Es opcional.</b> Puedes <b>no poner ningún código</b>: entonces solo podrás entrar con el enlace que te ha enviado Enrique. Si lo pones, la próxima vez también podrás entrar con tu teléfono, sin necesidad del enlace.</p>
       <p>Elige un código de entrada personal de <b>6 letras o números</b> (da igual mayúsculas o minúsculas). Con ella podrás entrar con el <b>teléfono que usas habitualmente para contactar con nosotros</b>, sin necesidad del DNI o CIF.</p>
       <label>Nuevo código de entrada<input id="c-nuevo" type="password" pattern="[A-Za-z0-9]{6}" maxlength="6" autocapitalize="off" autocomplete="new-password" required></label>
       <label>Repite el código de entrada<input id="c-nuevo2" type="password" pattern="[A-Za-z0-9]{6}" maxlength="6" autocapitalize="off" autocomplete="new-password" required></label>
@@ -1465,7 +1465,7 @@ $("f-pass").onsubmit = async (e) => {
     $("p-ok").textContent = "Listo: desde ahora entras con tu nueva contraseña."; $("f-pass").reset(); $("p-cc-fila").hidden = true; setTimeout(() => ($("m-pass").hidden = true), 1800);
   } catch { $("p-err").textContent = SIN_RED; }
 };
-$("cambiar").onclick = () => { $("c-err").textContent = ""; $("c-ok").textContent = ""; $("f-codigo").reset(); $("m-codigo").hidden = false; $("c-nuevo").focus(); };
+$("cambiar").onclick = () => { $("c-err").textContent = ""; $("c-ok").textContent = ""; $("f-codigo").reset(); const porEnlace = !$("c-nota").hidden; $("t-codigo").textContent = porEnlace ? "Crear mi código de entrada (opcional)" : "Cambiar mi código de entrada"; $("c-cerrar").textContent = porEnlace ? "Ahora no: entraré solo con mi enlace" : "Cerrar"; $("m-codigo").hidden = false; $("c-nuevo").focus(); };
 $("c-cerrar").onclick = () => { $("m-codigo").hidden = true; $("c-nota").hidden = true; };
 $("f-codigo").onsubmit = async (e) => {
   e.preventDefault(); $("c-err").textContent = ""; $("c-ok").textContent = "";
@@ -1479,7 +1479,7 @@ $("f-codigo").onsubmit = async (e) => {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { $("c-err").textContent = j.error || "No se pudo cambiar el código de entrada."; return; }
   $("c-ok").textContent = "Listo: desde ahora entras con tu nuevo código de entrada."; $("f-codigo").reset(); yoCache = null; document.querySelectorAll(".in-codigo").forEach((k) => k.remove());
-  setTimeout(() => ($("m-codigo").hidden = true), 1800);
+  setTimeout(() => { $("m-codigo").hidden = true; $("c-nota").hidden = true; }, 1800);
 };
 
 // ── Mensajes de validación en español para los campos obligatorios (el navegador los da en inglés si el móvil lo está) ──

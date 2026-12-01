@@ -1186,7 +1186,7 @@ test("BENCH 10: enlace de invitación de la oficina: un solo uso, caduca, se gua
   assert.equal(inv.ok, true); assert.match(inv.url, /\/entrar\/[\w-]{43}$/); assert.match(inv.texto, /^Hola .*este es tu enlace para pedir a Distribuciones Valentín Martín: http/); assert.match(inv.whatsapp, /^https:\/\/wa\.me\/\d*\?text=/); assert.ok(inv.caduca > new Date().toISOString());
   const ruta = new URL(inv.url).pathname;
   // GET (lo que hace la vista previa de WhatsApp) NO lo gasta: solo enseña un botón
-  const g1 = await fetch(BASE + ruta); const h1 = await g1.text(); assert.equal(g1.status, 200); assert.match(h1, /<button type="submit">Entrar<\/button>/); assert.equal(g1.headers.get("cache-control"), "no-store"); assert.equal(g1.headers.get("referrer-policy"), "no-referrer"); assert.equal(h1.includes(inv.cliente), false); // ni siquiera dice de quién es
+  const g1 = await fetch(BASE + ruta); const h1 = await g1.text(); assert.equal(g1.status, 200); assert.match(h1, /<button type="submit">Entrar<\/button>/); assert.equal(g1.headers.get("cache-control"), "no-store"); assert.equal(g1.headers.get("referrer-policy"), "no-referrer"); assert.equal(h1.includes(inv.cliente), true); assert.match(h1, /<img src="data:image\/png;base64,/); assert.equal(/<title>[^<]*<\/title>/.exec(h1)[0].includes(inv.cliente), false); // decisión de la empresa (1/12/2026): la bienvenida lleva el logo y el nombre del cliente en el cuerpo, pero NUNCA en el título (vistas previas)
   assert.equal((await fetch(BASE + ruta)).status, 200);
   // POST: entra como ese cliente y se gasta
   const p1 = await fetch(BASE + ruta, { method: "POST", redirect: "manual" }); assert.equal(p1.status, 303); assert.equal(p1.headers.get("location"), "/cliente#invitacion");
