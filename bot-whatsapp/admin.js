@@ -122,8 +122,9 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
   /** Quién llama, para el registro de seguridad: dirección, programa (navegador, Claude/Node, curl…), ruta y si venía de un túnel. NUNCA lleva la clave. */
   const origenPanel = (req, who, ruta = "") => {
     const ua = String(req.headers["user-agent"] ?? ""), prog = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /node|undici/i.test(ua) ? "programa Node (¿Claude?)" : /curl|wget|python|powershell|go-http/i.test(ua) ? "herramienta de línea de comandos" : ua ? ua.slice(0, 25) : "sin identificar";
-    const tunel = req.headers["x-forwarded-for"] || req.headers["cf-connecting-ip"] ? " · por túnel" : "", pagina = String(req.headers.referer ?? "") ? " · desde la página del panel" : "";
-    return `${who} · ${prog}${pagina}${tunel} · ${String(ruta).slice(0, 40)}`;
+    const ts = String(req.headers["tailscale-user-login"] ?? "").replace(/[^\w@.+-]/g, "").slice(0, 40); // Tailscale «serve» dice qué cuenta de tu red llama (solo si viene de un aparato de tu Tailscale)
+    const tunel = ts ? ` · Tailscale: ${ts}` : req.headers["x-forwarded-for"] || req.headers["cf-connecting-ip"] ? " · por túnel" : "", pagina = String(req.headers.referer ?? "") ? " · desde la página del panel" : "";
+    return `${who}${tunel} · ${prog}${pagina} · ${String(ruta).slice(0, 40)}`;
   };
   /** Acciones peligrosas (borrar pedidos, restablecer contraseñas, cambiar la tarifa): hay que volver a escribir la clave del panel (cabecera X-VM-Reclave). true = ya se ha contestado. */
   const exigeReclave = (req, res, who) => {
