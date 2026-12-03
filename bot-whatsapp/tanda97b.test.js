@@ -1,6 +1,7 @@
 // Tarifa para todos en el CHAT (3/12/2026): el chat enseña el precio de tarifa, avisa de «precio especial» y dice «aprox.»; nunca enseña el precio propio.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { handleMessage, newSession, setCatalog, setAskDelivery } from "./bot.js";
 
 setAskDelivery(false);
@@ -27,4 +28,13 @@ test("CHAT TARIFA: lo que a ESE cliente le sale a 0 € no se le vende en el cha
   const solo = handleMessage(newSession({ ...base, specialPrices: { A1: 0 } }), "6 agua con gas uds");
   assert.ok(!/AGUA CON GAS/.test(solo.reply), "no debe anotarlo");
   assert.match(handleMessage(newSession(base), "6 agua con gas uds").reply, /AGUA CON GAS/);
+});
+
+test("ETIQUETA «Precio especial»: fondo rojo y letra blanca (se ve mejor), también en modo oscuro", () => {
+  const leer = (f) => readFileSync(new URL(f, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const ped = leer("./pedido.html"), cli = leer("./cliente.html");
+  const regla = (src, sel) => src.match(new RegExp(sel.replace(/[.]/g, "\\.") + "\\s*\\{[^}]*\\}"))?.[0] ?? "";
+  for (const r of [regla(ped, ".pf-esp"), regla(cli, ".vm-inicio .in-esp")]) {
+    assert.ok(/background:#C8102E/.test(r) && /color:#fff/.test(r), r);
+  }
 });
