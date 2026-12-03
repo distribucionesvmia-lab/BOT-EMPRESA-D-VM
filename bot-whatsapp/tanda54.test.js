@@ -27,6 +27,7 @@ test("panel: solo red privada, localhost y Tailscale; internet no", () => {
   assert.ok(!panelPermitido(peticion("GET", { "x-forwarded-for": "203.0.113.4" }, "10.0.0.2")));
   assert.ok(panelPermitido(peticion("GET", { "cf-connecting-ip": "192.168.1.9" }, "127.0.0.1")));
   assert.ok(!panelPermitido(peticion("GET", { "x-forwarded-for": "10.0.0.1" }, "203.0.113.4")), "falsear la cabecera no sirve: la conexión real manda");
+  assert.ok(!panelPermitido(peticion("GET", { "x-forwarded-for": "10.0.0.5, 203.0.113.4" }, "127.0.0.1")), "un primer elemento privado escrito por el visitante no tapa al público que añade el túnel");
   assert.ok(panelPermitido(peticion("GET", {}, "203.0.113.4"), ["203.0.113.4"]), "dirección añadida a mano");
 });
 

@@ -64,9 +64,12 @@ export const usarRegistro = (fn) => { registro = typeof fn === "function" ? fn :
 /** Dirección real de quien llama. Detrás de Cloudflare/un proxy (TRUST_PROXY=1) se usa la que pone el proxy: sin esto, TODOS los clientes parecerían uno solo y los límites de intentos bloquearían a todos a la vez. */
 export const ipDe = (req, confiar = process.env.TRUST_PROXY === "1") => {
   if (confiar) {
-    const cf = String(req.headers["cf-connecting-ip"] ?? "").trim(); // Cloudflare lo pone siempre y pisa el que mande el cliente
-    if (cf) return cf;
-    const xf = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim(); if (xf) return xf;
+    // El proxy (Tailscale Funnel, Cloudflare, cloudflared…) AÑADE la dirección real de quien llama AL FINAL de X-Forwarded-For; lo que va antes lo puede haber escrito el propio visitante
+    // para hacerse pasar por otra dirección (y saltarse los límites de intentos, los bloqueos y el filtro por país). Por eso se usa el ÚLTIMO elemento, nunca el primero.
+    // CF-Connecting-IP solo se cree con TRUST_CF_HEADER=1 (si la web está SOLO detrás de Cloudflare, que lo pone siempre): sin Cloudflare cualquiera puede mandarlo.
+    const partes = String(req.headers["x-forwarded-for"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (partes.length) return partes[partes.length - 1];
+    if (process.env.TRUST_CF_HEADER === "1") { const cf = String(req.headers["cf-connecting-ip"] ?? "").trim(); if (cf) return cf; }
   }
   return req.socket?.remoteAddress || "?";
 };
@@ -198,9 +201,10 @@ export function esRedPrivada(ip) {
  * la propia máquina, pero Cloudflare pone la dirección pública de quien llama). `extra`: direcciones concretas permitidas (PANEL_IPS_EXTRA).
  */
 export function panelPermitido(req, extra = []) {
-  const real = String(req.socket?.remoteAddress ?? ""), cf = String(req.headers?.["cf-connecting-ip"] ?? "").trim(), xf = String(req.headers?.["x-forwarded-for"] ?? "").split(",")[0].trim();
+  const real = String(req.socket?.remoteAddress ?? ""), cf = String(req.headers?.["cf-connecting-ip"] ?? "").trim();
   const ok = (d) => esRedPrivada(d) || extra.includes(d);
-  return ok(real) && (!cf || ok(cf)) && (!xf || ok(xf));
+  const todas = String(req.headers?.["x-forwarded-for"] ?? "").split(",").map((x) => x.trim()).filter(Boolean); // TODAS las direcciones de la cadena, no solo la primera (la primera la puede escribir quien llama)
+  return ok(real) && (!cf || ok(cf)) && todas.every(ok);
 }
 
 /**

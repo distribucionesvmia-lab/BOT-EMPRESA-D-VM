@@ -47,11 +47,14 @@ test("clave del panel: corta o fácil = débil; larga y variada = buena; nunca s
   assert.equal(claveDebil("k8Zq3vN7xR2mWp9TdY4hLs6B"), false);
 });
 
-test("ipDe: detrás de Cloudflare usa CF-Connecting-IP (no se puede falsear con X-Forwarded-For); sin proxy usa la conexión", () => {
+test("ipDe: con proxy de confianza se usa el ÚLTIMO elemento de X-Forwarded-For (el que añade el proxy); lo que escriba el visitante no sirve; sin proxy, la conexión", () => {
   const req = (h, ra = "127.0.0.1") => ({ headers: h, socket: { remoteAddress: ra } });
-  assert.equal(ipDe(req({ "cf-connecting-ip": "8.8.8.8", "x-forwarded-for": "6.6.6.6, 8.8.8.8" }), true), "8.8.8.8");
-  assert.equal(ipDe(req({ "x-forwarded-for": "6.6.6.6" }), true), "6.6.6.6");
-  assert.equal(ipDe(req({ "cf-connecting-ip": "8.8.8.8" }), false), "127.0.0.1"); // sin TRUST_PROXY, un cliente no puede decir quién es
+  assert.equal(ipDe(req({ "x-forwarded-for": "6.6.6.6, 8.8.8.8" }), true), "8.8.8.8", "el primero lo puede haber escrito el visitante");
+  assert.equal(ipDe(req({ "x-forwarded-for": "8.8.8.8" }), true), "8.8.8.8");
+  assert.equal(ipDe(req({ "cf-connecting-ip": "6.6.6.6", "x-forwarded-for": "8.8.8.8" }), true), "8.8.8.8", "CF-Connecting-IP lo puede mandar cualquiera si no hay Cloudflare delante");
+  assert.equal(ipDe(req({ "cf-connecting-ip": "6.6.6.6" }), true), "127.0.0.1", "sin X-Forwarded-For y sin TRUST_CF_HEADER, vale la conexión");
+  process.env.TRUST_CF_HEADER = "1"; try { assert.equal(ipDe(req({ "cf-connecting-ip": "8.8.8.8" }), true), "8.8.8.8"); } finally { delete process.env.TRUST_CF_HEADER; }
+  assert.equal(ipDe(req({ "x-forwarded-for": "6.6.6.6" }), false), "127.0.0.1"); // sin TRUST_PROXY, un cliente no puede decir quién es
 });
 
 test("eventoSeguridad guarda en el registro como mucho una vez cada 10 s por tipo", () => {
