@@ -34,3 +34,21 @@ const casos = [
   ["81.7", "ALVALLE GAZPACHO ORIGINAL 1 L.", "Congelados y preparados › Platos preparados"],
 ];
 for (const [f, n, esperado] of casos) test(`CLASIFICACIÓN: ${n} → ${esperado}`, () => assert.equal(d(f, n), esperado));
+
+// Café LISTO PARA BEBER (lata, botella, brik): va con los cafés fríos aunque a3ERP lo meta en la familia del café (40). Lo de hacer y los accesorios se quedan donde estaban.
+const rtd = [
+  ["40.0", "NESCAFE LATTE LATA 250 ML", "Leche y lácteos › Batidos y cafés fríos"],
+  ["40.0", "STARBUCKS DOUBLESHOT ESPRESSO 200 ML", "Leche y lácteos › Batidos y cafés fríos"],
+  ["40.0", "CAFE FRIO CAPUCCINO BOTELLA 1 L", "Leche y lácteos › Batidos y cafés fríos"],
+  ["40.0", "COLD BREW CAFE 330 ML", "Leche y lácteos › Batidos y cafés fríos"],
+  ["40.0", "CAFE CON LECHE BRIK 1 L", "Leche y lácteos › Batidos y cafés fríos"],
+  ["40.0", "BEBIDA DE CAFE LISTO PARA BEBER", "Leche y lácteos › Batidos y cafés fríos"],
+  ["40.0", "CAFE EN GRANO NATURAL 1 KG", "Café e infusiones › Café en grano y molido"],
+  ["40.0", "CAFE MOLIDO MEZCLA 250 GR", "Café e infusiones › Café en grano y molido"],
+  ["40.12", "CAPSULAS CAFE LATTE DOLCE GUSTO 16 U", "Café e infusiones › Cápsulas"],
+  ["40.0", "NESCAFE CAPUCCINO SOBRES 10 U", "Café e infusiones › Café en grano y molido"],
+  ["40.0", "CAFE SOLUBLE 200 GR", "Café e infusiones › Café en grano y molido"],
+  ["40.11", "CAFE DESCAFEINADO 250 ML", "Café e infusiones › Café descafeinado"],
+  ["40.4", "TAZA CAFE LATTE 300 ML", "Menaje y cristalería › Vajilla"],
+];
+for (const [f, n, esperado] of rtd) test(`CAFÉ LISTO PARA BEBER: ${n} → ${esperado}`, () => assert.equal(d(f, n), esperado));

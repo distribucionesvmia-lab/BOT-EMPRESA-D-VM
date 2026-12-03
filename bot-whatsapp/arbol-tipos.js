@@ -109,6 +109,9 @@ const PRIMERO = [
   [/delantal|trapo|bayeta|estropajo/, "Limpieza", "Limpieza y químicos"],
   [/^(?!.*(jarra|dosific|bomba|dispens)).*\bsirope\b/, "Café e infusiones", "Siropes"],
   [/corned beef/, "Conservas y legumbres", "Carne en conserva"],
+  // Café que ya viene LISTO PARA BEBER (lata, botella, brik): va con los cafés fríos aunque a3ERP lo meta en la familia del café. Lo de hacer (grano, molido, cápsulas, soluble, sobres) y los accesorios se quedan donde estaban.
+  [/^(?!.*(grano|molido|capsula|monodosis|soluble|sobre|polvo|filtro|taza|vaso|tazon|sirope|galleta|cacao|colacao|dolce gusto|nespresso|descafeinado|descaf|maquina|molinillo|cafetera|paletina|azucar)).*(listo para (beber|tomar)|cold ?brew|iced (coffee|latte)|cafe (frio|helado)|bebida (de |con )?cafe|starbucks|frappe|frappuccino|xpress|caffe? ?latte|\blatte\b|macchiato|capuccino|cappuccino)/, "Leche y lácteos", "Batidos y cafés fríos"],
+  [/^(?!.*(grano|molido|capsula|monodosis|soluble|sobre|polvo|filtro|taza|vaso|tazon|sirope|galleta|cacao|colacao|dolce gusto|nespresso|descafeinado|descaf|maquina|molinillo|cafetera|paletina|azucar)).*\b(cafe|coffee|expreso|espresso)\b.*(\blata\b|botella|\bbrik\b|\bpet\b|\b\d+([.,]\d+)? ?(cl|ml)\b)/, "Leche y lácteos", "Batidos y cafés fríos"],
   [/^(?!.*(patata|snack|pringles|ganchito)).*(ketchup|kétchup|catsup|mayonesa|mostaza|alioli)/, "Aceites, vinagres y salsas", "Mostaza, mayonesa y kétchup"],
   [/cracker/, "Desayuno y dulces", "Galletas"],
   [/^sal( |$)|\bsal (fina|gorda|yodada|marina)/, "Despensa y snacks", "Especias y sal"],
