@@ -5,7 +5,7 @@ import { numberWords, NUMBER_WORDS, extractDelivery, explainDelivery, deliveryRo
 import { isTooGeneric } from "./identify.js";
 import { categorizar } from "./categorias.js";
 import { deliveryAllowed, longDate, puedeHoy, entregaHoyDisponible, AVISO_HOY } from "./delivery.js";
-import { priceLine, totals, soloCaja, preciosPropiosActivos } from "./pricing.js";
+import { priceLine, totals, soloCaja, preciosPropiosActivos, sinCosteParaCliente } from "./pricing.js";
 import { responder as responderAsistente } from "./asistente.js";
 import { interpretarPedido, esPedidoMultiple } from "./pedidolibre.js";
 
@@ -622,7 +622,7 @@ export function handleMessage(session, rawText, ctx = {}) {
   CLIENTE = session?.customer ?? null;
   const catalogoBase = CATALOG;
   // Lo que a ESTE cliente le sale a 0 € (precio especial 0) o con el 100 % de descuento no se vende en el chat, igual que en el catálogo (el 0 € / 100 % general ya lo quita el programa al cargar el catálogo)
-  if (preciosPropiosActivos() && CLIENTE && (CLIENTE.specialPrices || CLIENTE.discounts)) { const ok = CATALOG.filter((p) => { const id = String(p.id), pr = CLIENTE.specialPrices?.[id] ?? p.price, d = CLIENTE.discounts?.[id] ?? p.discount ?? 0; return Number(pr) > 0 && Number(d) < 100; }); if (ok.length && ok.length !== CATALOG.length) CATALOG = ok; }
+  if (CLIENTE && (CLIENTE.specialPrices || CLIENTE.discounts)) { const ok = CATALOG.filter((p) => !sinCosteParaCliente(CLIENTE, String(p.id))); if (ok.length && ok.length !== CATALOG.length) CATALOG = ok; }
   try {
     return handleMessageInner(session, rawText, ctx);
   } finally {

@@ -65,6 +65,14 @@ export function especialDe(product, customer, id) {
   return null;
 }
 
+/** ¿Este artículo le sale a ESTE cliente a 0 € (precio propio 0) o con el 100 % de descuento propio? Entonces es un regalo o material: no se le vende (se esconde), aunque se enseñe la tarifa a todos. */
+export function sinCosteParaCliente(customer, id) {
+  const sp = customer?.specialPrices?.[id];
+  if (sp !== undefined && sp !== null && sp !== "" && Number.isFinite(Number(sp)) && !(Number(sp) > 0)) return true;
+  const d = pctValido(customer?.discounts?.[id]);
+  return d !== null && d >= 100;
+}
+
 export function precioEfectivo(product, customer, id, precioDelPedido, hoy) {
   const propios = preciosPropiosActivos();
   let price = (propios ? customer?.specialPrices?.[id] : undefined) ?? product?.price ?? precioDelPedido ?? 0;

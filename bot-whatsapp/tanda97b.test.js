@@ -22,3 +22,9 @@ test("CHAT TARIFA: con precio especial se enseña la tarifa, la nota y «aprox.�
   const normal = handleMessage(newSession(base), "6 agua con gas uds");
   assert.ok(!/aprox\.|precio especial|tarifa/.test(normal.reply));
 });
+
+test("CHAT TARIFA: lo que a ESE cliente le sale a 0 € no se le vende en el chat; a los demás, sí", () => {
+  const solo = handleMessage(newSession({ ...base, specialPrices: { A1: 0 } }), "6 agua con gas uds");
+  assert.ok(!/AGUA CON GAS/.test(solo.reply), "no debe anotarlo");
+  assert.match(handleMessage(newSession(base), "6 agua con gas uds").reply, /AGUA CON GAS/);
+});

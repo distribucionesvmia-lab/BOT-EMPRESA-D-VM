@@ -89,9 +89,10 @@ test("TARIFA: el catálogo del cliente lleva el precio de tarifa y la nota, y ni
   assert.equal(por["3"].especial, undefined);
   const txt = JSON.stringify(web);
   assert.ok(!txt.includes("7.5") && !txt.includes("15"), "no debe salir su precio (7,5) ni su descuento (15 %)");
-  // un artículo a 0 € solo para ese cliente se vende a tarifa (ya no se esconde)
-  const cero = webProducts({ ...CLIENTE, specialPrices: { 3: 0 } }, PRODS, () => []).find((p) => p.id === "3");
-  assert.equal(cero.price, 30);
+  // un artículo a 0 € (o con el 100 %) solo para ese cliente es un regalo o material: a él no se le vende; a los demás, sí
+  assert.ok(!webProducts({ ...CLIENTE, specialPrices: { 3: 0 } }, PRODS, () => []).some((p) => p.id === "3"));
+  assert.ok(!webProducts({ ...CLIENTE, discounts: { 3: 100 } }, PRODS, () => []).some((p) => p.id === "3"));
+  assert.ok(webProducts(CLIENTE, PRODS, () => []).some((p) => p.id === "3"));
 });
 
 test("TARIFA: el PDF y el correo dicen «precio especial», «aprox.» y la nota de tarifa; sin nada especial salen como siempre", () => {

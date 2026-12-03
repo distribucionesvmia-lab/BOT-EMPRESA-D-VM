@@ -1,6 +1,6 @@
 import { deliveryAllowed, madridDay, puedeHoy } from "./delivery.js";
 import { categorizar, arbolCategorias } from "./categorias.js";
-import { soloCaja, precioEfectivo, promoVigente, especialDe } from "./pricing.js";
+import { soloCaja, precioEfectivo, promoVigente, especialDe, sinCosteParaCliente } from "./pricing.js";
 import { limpiarNombre } from "./nombres.js";
 import fs from "node:fs";
 
@@ -71,6 +71,7 @@ export function webProducts(customer, catalog, habitualProducts, imgOf = () => n
       units: habit.get(p.id)?.units ?? 0,
     }))
     .sort((a, b) => b.count - a.count || b.units - a.units || claveOrdenNombre(a.name).localeCompare(claveOrdenNombre(b.name), "es"))
+    .filter((p) => !sinCosteParaCliente(customer, p.id)) // a 0 € o con el 100 % solo PARA ESTE cliente (regalo o material): no se le vende, aunque a todos se les enseñe la tarifa
     .filter((p) => !sinCoste(p)) // precio 0 o descuento del 100 % (el precio y el descuento ya son los de ESTE cliente): no se vende
     .filter((p, i, todos) => todos.findIndex((x) => x.id === p.id) === i && String(p.name ?? "").trim()) // mismo código solo una vez; sin nombre, no hay tarjeta
     .reduce((acc, p) => { // mismo nombre, precio y caja → se enseña uno: el que el cliente ya compra o, si no, el de código menor
