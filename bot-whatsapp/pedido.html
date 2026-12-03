@@ -1423,6 +1423,7 @@
   .prog-btn small { font-size:calc(var(--t-cap) / var(--k,1)); color:var(--text-2); }
   .prog-btn:active { transform:scale(.98); }
   .prog-btn.on { background:var(--accent); color:var(--on-accent); } .prog-btn.on small { color:var(--on-accent); opacity:.9; }
+  .pf-esp { display:inline-block; margin-left:var(--s2); padding:1px var(--s2); border-radius:var(--r-pill); border:1px solid var(--accent); color:var(--accent); font-size:calc(var(--t-micro) / var(--k,1)); font-weight:600; white-space:nowrap; vertical-align:middle; }
 </style>
 </head>
 <body>
@@ -1499,7 +1500,7 @@
         <div class="nota" id="fijoMsg" role="status" aria-live="polite"></div></div>
       <div class="err" id="err" role="alert"></div>
     </div>
-    <div class="cartfoot cartfoot-1"><div class="pie-tot" aria-live="polite"><small>Total con IVA</small><b id="pieTotal">0,00 €</b></div><button class="big" id="revisar" type="button">Revisar pedido</button></div>
+    <div class="cartfoot cartfoot-1"><div class="pie-tot" aria-live="polite"><small id="pieEt">Total con IVA</small><b id="pieTotal">0,00 €</b></div><button class="big" id="revisar" type="button">Revisar pedido</button></div>
   </section>
   <!-- Paso de resumen: lo último que se ve antes de enviar. Aquí se envía; en el carrito solo se revisa -->
   <section class="screen" id="resumen" hidden aria-label="Resumen del pedido">
@@ -1513,8 +1514,9 @@
         <div class="card"><label class="ctit" for="resCorreo">Tu correo electrónico</label><input id="resCorreo" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="nombre@correo.es" aria-describedby="resCorreoAyuda"><p class="nota" id="resCorreoAyuda" style="padding:0;margin:6px 0 0"></p></div>
       </div>
       <h3 class="ped-h">Importe</h3>
-      <div class="card ped-res" id="pedRes"><div class="rr"><span>Base imponible</span><b id="sumBase">0,00 €</b></div><div class="rr" id="sumIvaFila"><span>IVA</span><b id="sumIva">0,00 €</b></div><div id="sumIvaTipos"></div><div class="rr" id="sumReFila" hidden><span>Recargo de equivalencia</span><b id="sumRe">0,00 €</b></div><div class="rr tt"><span>Total con IVA</span><b id="sumTotal">0,00 €</b></div></div>
+      <div class="card ped-res" id="pedRes"><div class="rr"><span>Base imponible</span><b id="sumBase">0,00 €</b></div><div class="rr" id="sumIvaFila"><span>IVA</span><b id="sumIva">0,00 €</b></div><div id="sumIvaTipos"></div><div class="rr" id="sumReFila" hidden><span>Recargo de equivalencia</span><b id="sumRe">0,00 €</b></div><div class="rr tt"><span id="sumTotalEt">Total con IVA</span><b id="sumTotal">0,00 €</b></div></div>
       <div class="nota" id="priceNote"></div>
+      <div class="nota nota-tarifa" id="notaTarifa" hidden></div>
       <div class="card" id="resCond"></div>
       <div class="err" id="errRes" role="alert"></div>
     </div>
@@ -1539,6 +1541,8 @@ const $ = id => document.getElementById(id);
 document.addEventListener("touchstart", () => {}, { passive: true }); // Safari solo enseña :active (la escala 0,97 al pulsar) si hay un oyente de toque
 const COLORS = ["#2f8f6b", "#c0763a", "#5b7bd5", "#a1507c", "#8a8f2b", "#3c8fa6", "#b8523f", "#6c5ba8"];
 const eur = n => n.toFixed(2).replace(".", ",") + " €";
+const etqEsp = (p) => (p?.especial === "descuento" ? "Descuento" : p?.especial === "precio" ? "Precio especial" : ""); // nota junto al precio de tarifa: nunca el importe ni el % propios del cliente (se aplican al facturar en a3ERP)
+const NOTA_TARIFA = "Precio aproximado: son precios de tarifa, sin aplicar tus precios especiales ni descuentos. El importe exacto es el de tu factura.";
 const eurp = n => Number(n).toFixed(3).replace(".", ",") + " €"; // precio de un artículo (unidad o caja): SIEMPRE con 3 decimales («0,305 €», «1,200 €»); los totales e importes de línea siguen en céntimos (2 decimales)
 let data = null, tab = "all", query = "";
 const favs = new Set(); // favoritos del cliente (solo con sesión; en el enlace de pedido del chat no hay)
@@ -1922,6 +1926,7 @@ function abrirFicha(p) {
   fila(esKilo(p.name) ? "Precio por kg" : "Precio por unidad", hayDto ? `<s>${eurp(p.price)}</s> <b>${eurp(precioUd(p))}</b> <span class="pf-dto">−${String(p.discount).replace(".", ",")} %</span>` : eurp(p.price), true);
   if (p.unitsPerBox) fila("Precio por caja", eurp(precioCaja(p)));
   fila("IVA", `${String(p.vat ?? 21).replace(".", ",")} % (los precios van sin IVA)`);
+  if (p.especial) fila(etqEsp(p), "Se aplicará al facturar. Aquí ves siempre el precio de tarifa.");
   if (p.oferta) fila("Oferta", "Vale" + (p.oferta.hasta ? " hasta el " + p.oferta.hasta.split("-").reverse().join("/") : " ahora"));
   c.appendChild(tabla);
   const en = qty.get(p.id) || 0;
@@ -1958,6 +1963,7 @@ function row(p) {
   else { price.textContent = fmtP(enCaja ? precioCaja(p) : Number(p.price)); pr.append(price, ud); }
   if (p.discount) { const dto = document.createElement("span"); dto.className = "pf-dto"; dto.textContent = ` −${String(p.discount).replace(".", ",")} %`; pr.appendChild(dto); }
   if (p.unitsPerBox > 1 && (p.soloCaja || enCaja)) { const pu = document.createElement("span"); pu.className = "pf-porud"; pu.textContent = eurp(precioUd(p)) + (esKilo(p.name) ? " /kg" : " cada unidad"); pr.appendChild(pu); } // cuando se pide por cajas (o es solo cajas): se ve también lo que cuesta cada unidad
+  if (p.especial) { const es = document.createElement("span"); es.className = "pf-esp"; es.textContent = etqEsp(p); pr.appendChild(es); }
   if (p.oferta) { const of = document.createElement("span"); of.className = "pf-oferta"; of.textContent = "OFERTA" + (p.oferta.hasta ? " hasta el " + p.oferta.hasta.split("-").reverse().slice(0, 2).join("/") : ""); pr.appendChild(of); }
   if (tab === "all" && p.count > 0) { const lc = document.createElement("span"); lc.className = "pf-compras"; lc.textContent = "Lo compras"; pr.appendChild(lc); } // etiqueta aparte del nombre, junto al precio
   info.append(n, c, pr);
@@ -2431,7 +2437,7 @@ function tablaLineas(ls) {
     const tx = document.createElement("div"); tx.className = "tl-txt";
     const n = document.createElement("div"); n.className = "cn"; n.textContent = nombreVisible(l); n.title = l.name;
     const pr = document.createElement("div"); pr.className = "cp";
-    pr.textContent = eurp(l.price) + " / ud" + (l.discount ? ` · −${String(l.discount).replace(".", ",")} %` : "") + (l.unitsPerBox ? ` · caja de ${l.unitsPerBox}` : "");
+    pr.textContent = eurp(l.price) + " / ud" + (l.discount ? ` · −${String(l.discount).replace(".", ",")} %` : "") + (l.unitsPerBox ? ` · caja de ${l.unitsPerBox}` : "") + (l.especial ? " · " + etqEsp(l).toLowerCase() : "");
     tx.append(n, pr); a.append(av, tx);
     // Cantidad: Cajas|Uds + − 1 +
     const q = tr.insertCell(); q.className = "tl-cant";
@@ -2500,6 +2506,7 @@ function pintarResumen() {
   const varios = c.grupos.length > 1; $("sumIvaFila").hidden = varios; $("sumIvaTipos").innerHTML = ""; // con productos a distintos tipos, una línea de IVA por tipo
   if (varios) for (const g of c.grupos) { const f = document.createElement("div"); f.className = "rr"; const a = document.createElement("span"), b = document.createElement("b"); a.textContent = `IVA ${String(g.v).replace(".", ",")} % (sobre ${eur(g.base)})`; b.textContent = eur(g.iva); f.append(a, b); $("sumIvaTipos").appendChild(f); }
   $("sumReFila").hidden = !data.customer.re; $("sumRe").textContent = eur(c.re); $("sumTotal").textContent = eur(c.total);
+  { const hayEsp = lines().some((l) => l.especial); $("sumTotalEt").textContent = hayEsp ? "Total con IVA (aprox.)" : "Total con IVA"; $("pieEt").textContent = hayEsp ? "Total aprox. con IVA" : "Total con IVA"; $("notaTarifa").hidden = !hayEsp; $("notaTarifa").textContent = hayEsp ? NOTA_TARIFA : ""; } // con algún artículo de precio o descuento propio, el total es de tarifa y se dice
   $("pieTotal").textContent = eur(c.total); $("revisar").disabled = !c.base; // el total siempre a la vista, en una línea, mientras cambias cantidades
   const bt = $("confirm"); if (!bt.disabled) { bt.textContent = "Enviar pedido a Distribuciones Valentín Martín"; if (c.base) { const sp = document.createElement("span"); sp.className = "nw"; sp.textContent = `Total ${eur(c.total)}`; bt.appendChild(sp); } } // el importe nunca se parte de línea
   const cd = data.condiciones || {}, falta = cd.minimo && c.base < cd.minimo ? cd.minimo - c.base : 0, am = $("avisoMin");
@@ -2803,7 +2810,7 @@ function pintarSugs() {
     if (p.img) { const i = document.createElement("img"); i.src = fotoMini(p); i.alt = ""; i.decoding = "async"; i.loading = "lazy"; i.width = 56; i.height = 56; i.onerror = () => i.remove(); im.appendChild(i); }
     const tx = document.createElement("span"); tx.className = "sug-tx"; const n = document.createElement("b"); n.textContent = nombreVisible(p); n.title = p.name; const pr = document.createElement("small"); // nombre en hasta 2 líneas (no cortado en una) y, debajo, el formato (caja/pack/medidas) y el precio: así se distinguen las variantes
     const pkS = /(\d+)\s*[xX×]\s*(\d+)/.exec(p.name), fmtS = p.unitsPerBox ? (p.soloCaja ? `Solo cajas de ${p.unitsPerBox}` : `Caja de ${p.unitsPerBox}`) : (/\bpack\b/i.test(p.name) || (pkS && Number(pkS[1]) * Number(pkS[2]) > 1) ? "Pack" : "Por unidades"), medS = medidasDeNombre(p.name);
-    pr.textContent = [fmtS, ...medS].join(" · ") + " · " + (p.soloCaja && p.unitsPerBox ? `${eurp(precioCaja(p))} la caja · ${eurp(precioUd(p))} /ud` : eurp(p.price) + (esKilo(p.name) ? " /kg" : " /ud"));
+    pr.textContent = [fmtS, ...medS].join(" · ") + " · " + (p.soloCaja && p.unitsPerBox ? `${eurp(precioCaja(p))} la caja · ${eurp(precioUd(p))} /ud` : eurp(p.price) + (esKilo(p.name) ? " /kg" : " /ud")) + (p.especial ? " · " + etqEsp(p).toLowerCase() : "");
     tx.append(n, pr);
     const mas = document.createElement("button"); mas.type = "button"; mas.className = "sug-mas"; mas.setAttribute("aria-label", "Añadir " + p.name);
     mas.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>';

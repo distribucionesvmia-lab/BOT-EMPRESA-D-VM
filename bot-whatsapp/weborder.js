@@ -1,6 +1,6 @@
 import { deliveryAllowed, madridDay, puedeHoy } from "./delivery.js";
 import { categorizar, arbolCategorias } from "./categorias.js";
-import { soloCaja, precioEfectivo, promoVigente } from "./pricing.js";
+import { soloCaja, precioEfectivo, promoVigente, especialDe } from "./pricing.js";
 import { limpiarNombre } from "./nombres.js";
 import fs from "node:fs";
 
@@ -57,6 +57,7 @@ export function webProducts(customer, catalog, habitualProducts, imgOf = () => n
       // Mismo criterio que pricing.js (priceLine): precio y descuento especiales del cliente si los hay, si no los de la ficha
       price: precioEfectivo(p, customer, String(p.id)).price,
       discount: precioEfectivo(p, customer, String(p.id)).discount,
+      ...(especialDe(p, customer, String(p.id)) ? { especial: especialDe(p, customer, String(p.id)) } : {}), // «precio» o «descuento»: solo una nota junto al precio de tarifa (nunca el importe ni el %)
       ...(oferta(p, customer) ? { oferta: oferta(p, customer) } : {}), // la oferta de la empresa, solo si a este cliente le cambia el precio
       vat: p.vat ?? 21, // tipo de IVA (para enseñar el total con IVA)
       unitsPerBox: Number.isInteger(p.unitsPerBox) && p.unitsPerBox > 1 ? p.unitsPerBox : null,

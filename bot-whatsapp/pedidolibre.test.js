@@ -1,3 +1,4 @@
+process.env.PRECIOS_PROPIOS = "1"; // estas pruebas comprueban la regla de los precios y descuentos PROPIOS de cada cliente (el interruptor que la reactiva); por defecto la app enseña la tarifa: ver tanda97.test.js
 // Tanda 6: el asistente de pedidos con frases de camarero (varios artículos, erratas, formatos que no existen, recomendaciones sensatas…).
 // Catálogo ficticio. Nunca se confirma un pedido solo.
 import test from "node:test";

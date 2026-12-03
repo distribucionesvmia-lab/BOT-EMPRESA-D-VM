@@ -1,3 +1,4 @@
+process.env.PRECIOS_PROPIOS = "1"; // estas pruebas comprueban la regla de los precios y descuentos PROPIOS de cada cliente (el interruptor que la reactiva); por defecto la app enseña la tarifa: ver tanda97.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -1,3 +1,4 @@
+process.env.PRECIOS_PROPIOS = "1"; // estas pruebas comprueban la regla de los precios y descuentos PROPIOS de cada cliente (el interruptor que la reactiva); por defecto la app enseña la tarifa: ver tanda97.test.js
 // Prueba el bot con un catálogo con nombres reales de ERP y un cliente con historial de pedidos
 process.env.VM_HOY ??= "2026-11-15"; // fecha fija: «lo habitual» son los artículos de los últimos 6 meses
 import test from "node:test";

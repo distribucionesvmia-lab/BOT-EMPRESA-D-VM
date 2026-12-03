@@ -1,3 +1,4 @@
+process.env.PRECIOS_PROPIOS = "1"; // estas pruebas comprueban la regla de los precios y descuentos PROPIOS de cada cliente (el interruptor que la reactiva); por defecto la app enseña la tarifa: ver tanda97.test.js
 // De punta a punta con el servidor real (datos ficticios): el Excel de consumo da a cada cliente SU precio en SUS artículos habituales,
 // el precio especial de uno no lo ve ningún otro, y si el precio cobrado es el de la tarifa no se guarda nada.
 import test, { before, after } from "node:test";

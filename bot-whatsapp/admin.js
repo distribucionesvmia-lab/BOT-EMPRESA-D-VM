@@ -64,7 +64,7 @@ function orderView(o) {
   const retenido = !o.review ? !o.customer_id : true;
   return {
     entrega: deliveryInfo(o.delivery_date, o.created_at), ref: o.ref, fecha: o.created_at, modificado: o.modified_at ?? null, cliente: o.name, codigo: o.customer_id, telefono: o.phone, nota: o.note,
-    lineas: o.items.map((l) => ({ id: l.id, nombre: l.name, cantidad: l.qty, unidad: l.unit, cajas: l.boxes, unidades: l.units ?? l.qty, precio: l.price, descuento: l.discount, importe: amountOf(l), iva: l.vat_rate, nota: l.note })),
+    lineas: o.items.map((l) => ({ id: l.id, nombre: l.name, cantidad: l.qty, unidad: l.unit, cajas: l.boxes, unidades: l.units ?? l.qty, precio: l.price, descuento: l.discount, importe: amountOf(l), iva: l.vat_rate, nota: l.note, ...(l.especial ? { especial: l.especial } : {}) })), // especial: este cliente tiene precio o descuento propio en a3ERP (el pedido va a tarifa)
     total: totals(items, o.re).total,
     estado: o.export_status === "exported" ? "exportado" : retenido ? "retenido" : "pendiente",
     motivo: o.export_status === "exported" ? "" : !o.customer_id ? "Cliente sin código de ERP" : o.review ? o.reason || "Pedido dudoso: revisar antes de exportar" : "",

@@ -89,7 +89,7 @@ export function openDb(path = process.env.DB_PATH ?? "pedidos.sqlite") {
   db.exec("CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id, id)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_orders_export_id ON orders(export_id)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at)");
-  for (const [c, ddl] of [["unit", "TEXT NOT NULL DEFAULT 'ud'"], ["boxes", "INTEGER"], ["units", "INTEGER"], ["discount", "REAL NOT NULL DEFAULT 0"], ["vat_rate", "REAL"], ["amount", "REAL"], ["note", "TEXT"]]) {
+  for (const [c, ddl] of [["unit", "TEXT NOT NULL DEFAULT 'ud'"], ["boxes", "INTEGER"], ["units", "INTEGER"], ["discount", "REAL NOT NULL DEFAULT 0"], ["vat_rate", "REAL"], ["amount", "REAL"], ["note", "TEXT"], ["especial", "TEXT"]]) { // especial: «precio» o «descuento» si ese cliente tiene algo propio en a3ERP (el pedido va a precio de tarifa)
     addColumn("order_lines", c, ddl);
   }
 
@@ -99,11 +99,11 @@ export function openDb(path = process.env.DB_PATH ?? "pedidos.sqlite") {
   );
   const setRef = db.prepare("UPDATE orders SET ref = ? WHERE id = ?");
   const insertLine = db.prepare(
-    "INSERT INTO order_lines (order_id, product_id, name, price, qty, unit, boxes, units, discount, vat_rate, amount, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO order_lines (order_id, product_id, name, price, qty, unit, boxes, units, discount, vat_rate, amount, note, especial) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   const byKey = db.prepare("SELECT * FROM orders WHERE key = ?");
   const linesOf = db.prepare(
-    "SELECT product_id AS id, name, price, qty, unit, boxes, units, discount, vat_rate, amount, note FROM order_lines WHERE order_id = ? ORDER BY id",
+    "SELECT product_id AS id, name, price, qty, unit, boxes, units, discount, vat_rate, amount, note, especial FROM order_lines WHERE order_id = ? ORDER BY id",
   );
   const insertMsg = db.prepare("INSERT OR IGNORE INTO processed_messages (id, at) VALUES (?, ?)");
 
@@ -141,7 +141,7 @@ const seleccionExportacion = (refs) => {
         const id = Number(r.lastInsertRowid);
         setRef.run(`VM-${at.slice(0, 4)}-${String(id).padStart(6, "0")}`, id);
         for (const i of o.items ?? []) {
-          insertLine.run(id, String(i.id), i.name ?? null, i.price ?? null, i.qty, i.unit ?? "ud", i.boxes ?? null, i.units ?? i.qty, i.discount ?? 0, i.vat ?? null, i.amount ?? null, i.note ?? null);
+          insertLine.run(id, String(i.id), i.name ?? null, i.price ?? null, i.qty, i.unit ?? "ud", i.boxes ?? null, i.units ?? i.qty, i.discount ?? 0, i.vat ?? null, i.amount ?? null, i.note ?? null, i.especial ?? null);
         }
         db.exec("COMMIT");
         return { order: withLines(byKey.get(o.key)), duplicate: false };
@@ -170,7 +170,7 @@ const seleccionExportacion = (refs) => {
     ordersOf: (customerId, limit = 10) =>
       db.prepare("SELECT * FROM orders WHERE customer_id = ? AND status != 'cancelled' ORDER BY id DESC LIMIT ?").all(String(customerId), limit).map(withLines)
         .map((o) => ({ doc: o.ref ?? `W${o.id}`, date: String(o.created_at).slice(0, 10), lines: o.items.map((i) => ({ productId: String(i.product_id ?? i.id), qty: i.units ?? i.qty })).filter((l) => l.qty > 0),
-          guardado: o.items.map((i) => ({ productId: String(i.product_id ?? i.id), name: i.name ?? null, qty: i.units ?? i.qty, price: i.price, discount: i.discount ?? 0, vat: i.vat ?? null, amount: i.amount })), re: !!o.re })), // guardado: los precios e importes de ESE día
+          guardado: o.items.map((i) => ({ productId: String(i.product_id ?? i.id), name: i.name ?? null, qty: i.units ?? i.qty, price: i.price, discount: i.discount ?? 0, vat: i.vat ?? null, amount: i.amount, especial: i.especial ?? null })), re: !!o.re })), // guardado: los precios e importes de ESE día
 
     /** Todos los pedidos de un cliente tal como se guardaron (derecho de acceso y portabilidad): sin claves internas. */
     ordersFull: (customerId) =>
@@ -205,7 +205,7 @@ const seleccionExportacion = (refs) => {
         db.prepare("UPDATE orders SET address = ?, text = ?, note = ?, total = ?, review = ?, reason = ?, re = ?, delivery_date = ?, city = ?, modified_at = ? WHERE id = ?")
           .run(o.address ?? null, o.text ?? null, o.note || null, o.total ?? null, o.review ? 1 : 0, o.reason ?? null, o.re ? 1 : 0, o.delivery ?? null, o.city ?? null, now, old.id);
         db.prepare("DELETE FROM order_lines WHERE order_id = ?").run(old.id);
-        for (const i of o.items ?? []) insertLine.run(old.id, String(i.id), i.name ?? null, i.price ?? null, i.qty, i.unit ?? "ud", i.boxes ?? null, i.units ?? i.qty, i.discount ?? 0, i.vat ?? null, i.amount ?? null, i.note ?? null);
+        for (const i of o.items ?? []) insertLine.run(old.id, String(i.id), i.name ?? null, i.price ?? null, i.qty, i.unit ?? "ud", i.boxes ?? null, i.units ?? i.qty, i.discount ?? 0, i.vat ?? null, i.amount ?? null, i.note ?? null, i.especial ?? null);
         db.exec("COMMIT");
         return withLines(db.prepare("SELECT * FROM orders WHERE id = ?").get(old.id));
       } catch (err) { db.exec("ROLLBACK"); throw err; }

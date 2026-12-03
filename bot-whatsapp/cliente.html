@@ -662,6 +662,7 @@
   /* Visor de PDF con «Cerrar» */
   .pdf-visor { position:fixed; inset:0; z-index:300; display:flex; flex-direction:column; background:var(--bg); }
   .pdf-cab { display:flex; align-items:center; gap:var(--s2); padding:max(var(--s2), env(safe-area-inset-top)) var(--s3) var(--s2); background:var(--bar); color:var(--on-bar); }
+  .tcard .t-aprox { margin:var(--s2) var(--s3) 0; font-size:calc(13px / var(--k,1)); line-height:1.4; color:var(--text-2); }
   .tcard .t-pdf { margin:var(--s2) var(--s3) var(--s3); width:calc(100% - 2 * var(--s3)); }
   .pdf-cerrar, .pdf-desc, .pdf-abre { display:inline-flex; align-items:center; justify-content:center; gap:var(--s1); min-height:44px; padding:0 var(--s4); border:0; border-radius:var(--r-pill); background:var(--surface); color:var(--accent); font:inherit; font-size:calc(var(--t-sec) / var(--k,1)); font-weight:600; text-decoration:none; cursor:pointer; flex:none; }
   .pdf-cerrar { padding:0 var(--s4) 0 var(--s3); } .pdf-cerrar svg { width:20px; height:20px; display:block; }
@@ -790,6 +791,7 @@
   .cu-resumen .rs-n { width:24px; height:24px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font-size:calc(12px / var(--k,1)); font-weight:700; }
   .cu-resumen .rs-nom { min-width:0; line-height:1.25; font-weight:600; overflow-wrap:anywhere; }
   .cu-resumen .rs-ud { white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text-2); font-weight:700; font-size:calc(14px / var(--k,1)); }
+  .vm-inicio .in-esp { align-self:flex-start; margin:var(--s1) 0 0; padding:1px var(--s2); border-radius:var(--r-pill); border:1px solid #C8102E; color:#C8102E; font-size:calc(var(--t-micro) / var(--k,1)); font-weight:600; }
 </style>
 </head>
 <body>
@@ -1732,10 +1734,11 @@ async function abrirCuenta(irAPedidos, mas) {
       cab.append(nodo("b", o.doc ? `${f} · pedido ${o.doc}` : f), nodo("span", o.estado, "est" + (o.editable ? " vivo" : "")));
       c.appendChild(cab);
       // (sin barra de pasos: el cliente solo ve «Recibido»; el código de los 4 pasos —PASOS: Recibido, En preparación, En reparto, Entregado— se quitó a petición de la empresa)
-      if (o.total != null) c.appendChild(nodo("p", (o.totalOrientativo ? "Total con IVA aprox.: " : "Total con IVA: ") + eur(o.total) + (o.totalOrientativo ? " (con los precios de hoy)" : ""), "cu-total"));
+      if (o.total != null) c.appendChild(nodo("p", (o.totalOrientativo || o.tarifaAprox ? "Total con IVA aprox.: " : "Total con IVA: ") + eur(o.total) + (o.totalOrientativo ? " (con los precios de hoy)" : ""), "cu-total"));
+      if (o.tarifaAprox) c.appendChild(nodo("small", "Precio aproximado: son precios de tarifa, sin aplicar tus precios especiales. El importe exacto lo verás en tu factura."));
       const n = o.lineas.length;
-      c.appendChild(nodo("p", o.lineas.slice(0, 3).map((l) => `${l.cant || l.uds} ${l.nombre}`).join(" · ") + (n > 3 ? ` y ${n - 3} más` : "") + (o.entrega ? ` · entrega ${o.entregaTexto || o.entrega.split("-").reverse().join("/")}` : ""), "res"));
-      if (n > 3) { const d = nodo("details"), ul = nodo("ul"); d.appendChild(nodo("summary", `Ver los ${n} artículos`)); for (const l of o.lineas) ul.appendChild(nodo("li", `${l.cant || l.uds} · ${l.nombre}` + (l.pud != null ? ` · ${eurp(l.pud)} /ud` : ""))); d.appendChild(ul); c.appendChild(d); }
+      c.appendChild(nodo("p", o.lineas.slice(0, 3).map((l) => `${l.cant || l.uds} ${l.nombre}${etqEsp(l.esp)}`).join(" · ") + (n > 3 ? ` y ${n - 3} más` : "") + (o.entrega ? ` · entrega ${o.entregaTexto || o.entrega.split("-").reverse().join("/")}` : ""), "res"));
+      if (n > 3) { const d = nodo("details"), ul = nodo("ul"); d.appendChild(nodo("summary", `Ver los ${n} artículos`)); for (const l of o.lineas) ul.appendChild(nodo("li", `${l.cant || l.uds} · ${l.nombre}${etqEsp(l.esp)}` + (l.pud != null ? ` · ${eurp(l.pud)} /ud` : ""))); d.appendChild(ul); c.appendChild(d); }
       const acc = nodo("div", null, "cu-acc");
       const rep = nodo("button", "Repetir pedido", "vm-btn primary"); rep.type = "button"; rep.onclick = () => { location.href = catUrl() + "#" + hashLineas(o) + "&r=1&x=1"; };
       const add = nodo("button", "Añadir al carrito", "vm-btn ghost"); add.type = "button"; add.onclick = () => { location.href = catUrl() + "#" + hashLineas(o) + "&a=1"; };
@@ -1791,7 +1794,8 @@ async function abrirRapido(ui) {
   for (const l of j.lineas.slice(0, 6)) ul.appendChild(el("li", null, l.qty + (l.unit === "caja" ? (l.qty === 1 ? " caja" : " cajas") : " ud") + " · " + l.nombre));
   B.appendChild(ul); if (j.lineas.length > 6) B.appendChild(el("p", "in-peq", "… y " + (j.lineas.length - 6) + " más"));
   if (j.quitados > 0) B.appendChild(el("p", "in-peq", j.quitados === 1 ? "Un artículo ya no está en el catálogo y no se incluye." : j.quitados + " artículos ya no están en el catálogo y no se incluyen."));
-  B.appendChild(el("p", "in-total", `${j.articulos} artículo${j.articulos === 1 ? "" : "s"} · ${eur(j.total)} con IVA`));
+  B.appendChild(el("p", "in-total", `${j.articulos} artículo${j.articulos === 1 ? "" : "s"} · ${j.aprox ? "aprox. " : ""}${eur(j.total)} con IVA`));
+  if (j.aprox) B.appendChild(el("p", "in-total", "Precio aproximado: son precios de tarifa, sin aplicar tus precios especiales."));
   const bt = (txt, cls, fn) => { const b = el("button", "vm-btn " + cls, txt); b.type = "button"; b.onclick = fn; B.appendChild(b); return b; };
   const env = bt("Enviar pedido · " + eur(j.total), "primary", async () => {
     if (enviando) return; enviando = true; env.disabled = true; env.textContent = "Enviando…"; E.textContent = "";
@@ -1900,6 +1904,7 @@ function escribiendo(on) {
 }
 const eur = (n) => Number(n).toFixed(2).replace(".", ",") + " €";
 const eurp = (n) => Number(n).toFixed(3).replace(".", ",") + " €"; // precio de un artículo: siempre 3 decimales
+const etqEsp = (e) => (e === "precio" ? " (precio especial)" : e === "descuento" ? " (descuento)" : ""); // nota junto al precio de tarifa: nunca el importe ni el % propios
 
 // Tabla de un pedido (cantidad · producto · importe) con su total
 function tarjetaTabla(card) {
@@ -1910,9 +1915,10 @@ function tarjetaTabla(card) {
   const th = t.createTHead().insertRow();
   [["Cant.", "c-cant"], ["Producto", ""], ["Importe", "c-imp"]].forEach(([x, k]) => { const e = document.createElement("th"); e.scope = "col"; e.textContent = x; if (k) e.className = k; th.appendChild(e); });
   const tb = t.createTBody();
-  card.filas.forEach((f) => { const r = tb.insertRow(); [[f.cant, "c-cant"], [f.nombre + (f.pud != null ? "\n" + eurp(f.pud) + " /ud" : ""), "c-nom"], [f.importe == null ? "—" : eur(f.importe), "c-imp"]].forEach(([x, k]) => { const td = r.insertCell(); td.textContent = x; if (k) td.className = k; }); });
-  const ft = t.createTFoot().insertRow(); const a = ft.insertCell(); a.colSpan = 2; a.textContent = card.conIva ? "Total con IVA" : "Total"; const b = ft.insertCell(); b.className = "c-imp"; b.textContent = card.total == null ? "No disponible" : eur(card.total);
+  card.filas.forEach((f) => { const r = tb.insertRow(); [[f.cant, "c-cant"], [f.nombre + (f.esp ? (f.esp === "descuento" ? " · descuento" : " · precio especial") : "") + (f.pud != null ? "\n" + eurp(f.pud) + " /ud" : ""), "c-nom"], [f.importe == null ? "—" : eur(f.importe), "c-imp"]].forEach(([x, k]) => { const td = r.insertCell(); td.textContent = x; if (k) td.className = k; }); });
+  const ft = t.createTFoot().insertRow(); const a = ft.insertCell(); a.colSpan = 2; a.textContent = card.conIva ? (card.aprox ? "Total con IVA (aprox.)" : "Total con IVA") : "Total"; const b = ft.insertCell(); b.className = "c-imp"; b.textContent = card.total == null ? "No disponible" : eur(card.total);
   c.append(h, t);
+  if (card.aprox) { const n = document.createElement("p"); n.className = "t-aprox"; n.textContent = "Precio aproximado: son precios de tarifa, sin aplicar tus precios especiales. El importe exacto lo verás en tu factura."; c.appendChild(n); }
   if (card.doc) { const pb = el("button", "vm-btn ghost t-pdf", "Ver / imprimir PDF"); pb.type = "button"; pb.onclick = () => abrirPdf(urlPdfDe(card.doc), "Pedido " + card.doc); c.appendChild(pb); }
   chat.appendChild(c); alFinal();
 }
@@ -2062,7 +2068,7 @@ function inicio(ui) {
       const caja = !!(p.soloCaja && p.unitsPerBox), pie = el("span", "in-pie"), pre = el("span", "in-precio");
       pre.append(el("b", null, (caja ? eurp(Math.round(p.price * p.unitsPerBox * 1000) / 1000) : eurp(p.price)).replace(" ", "\u00a0")), el("em", null, caja ? " / caja" : " / ud")); if (caja) pre.append(el("small", "in-fmt", eurp(p.price) + " /ud"));
       pie.append(pre, mas);
-      t.append(im, el("b", "in-pn", p.name), pie, ...(p.ultima ? [el("span", "in-ult", "En tu último pedido: " + ultimaTxt(p))] : [])); return t; // nombre entero (hasta 4 líneas) y el formato
+      t.append(im, el("b", "in-pn", p.name), pie, ...(p.especial ? [el("span", "in-esp", p.especial === "descuento" ? "Descuento" : "Precio especial")] : []), ...(p.ultima ? [el("span", "in-ult", "En tu último pedido: " + ultimaTxt(p))] : [])); return t; // nombre entero (hasta 4 líneas) y el formato
     };
     if (j.ofertas?.length) { // ofertas vigentes que le cambian el precio (la empresa las pone desde el panel)
       const sec = el("section", "in-sec"); sec.setAttribute("aria-label", "Ofertas"); sec.appendChild(el("h3", null, "Ofertas"));

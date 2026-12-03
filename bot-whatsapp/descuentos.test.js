@@ -1,3 +1,4 @@
+process.env.PRECIOS_PROPIOS = "1"; // estas pruebas comprueban la regla de los precios y descuentos PROPIOS de cada cliente (el interruptor que la reactiva); por defecto la app enseña la tarifa: ver tanda97.test.js
 process.env.DESCUENTO_TARIFA = "1"; // estas pruebas comprueban el cálculo con descuento de tarifa (por defecto está apagado)
 // REGLAS DE DESCUENTO (dinero en juego): qué descuento se aplica y cuál no, lo que ve el cliente = lo que se le cobra, y la vigilancia al subir el Excel de artículos.
 // Datos ficticios.

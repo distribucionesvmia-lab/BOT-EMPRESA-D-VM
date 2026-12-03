@@ -27,7 +27,7 @@ export function previaPedidoRapido({ fuente, catalogo, customer, opciones, phone
     // lo que se enviará (mismos datos que usa POST /catalogo) y cómo se enseña
     lineas: built.order.items.map((i) => ({ id: String(i.id), qty: i.qty, unit: i.unit === "caja" ? "caja" : "ud", nombre: nombre.get(String(i.id)) ?? i.name })),
     articulos: built.order.items.length, quitados,
-    base: t.base, iva: t.iva, re: t.re, total: t.total,
+    base: t.base, iva: t.iva, re: t.re, total: t.total, ...(priced.items.some((i) => i.especial) ? { aprox: true } : {}), // aprox: hay artículos con precio o descuento propio (se calcula a tarifa)
     direccion: String(customer.address).trim(), opciones: opciones.map((o) => ({ date: o.date, label: o.label, detail: o.detail })), porDefecto: diaPropuesto(opciones),
   };
 }

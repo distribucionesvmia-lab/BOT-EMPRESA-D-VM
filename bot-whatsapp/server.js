@@ -754,7 +754,7 @@ async function appRoutes(req, res, url) {
     await refreshCatalog(); // ve ya las ofertas y los precios que la empresa acaba de cambiar
     const customer = clienteConPedidos(account.customerId);
     const todos = productosDe(customer), arbolInicio = webTree(catalogNow());
-    const corto = (x) => ({ id: x.id, name: x.name, price: x.price, ...(x.img ? { img: x.mini ?? x.img } : {}), ...(x.unitsPerBox ? { unitsPerBox: x.unitsPerBox } : {}), ...(x.soloCaja ? { soloCaja: true } : {}) });
+    const corto = (x) => ({ id: x.id, name: x.name, price: x.price, ...(x.img ? { img: x.mini ?? x.img } : {}), ...(x.unitsPerBox ? { unitsPerBox: x.unitsPerBox } : {}), ...(x.soloCaja ? { soloCaja: true } : {}), ...(x.especial ? { especial: x.especial } : {}) });
     const ids = String(url.searchParams.get("ids") ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8);
     const porId = new Map(todos.map((x) => [x.id, x]));
     const cincoTop = todos.filter((x) => x.count > 0).sort((a, b) => b.count - a.count || b.units - a.units || String(a.id).localeCompare(String(b.id), "es", { numeric: true })).slice(0, 5).sort((a, b) => compararFamilias(a.fam, b.fam) || String(a.id).localeCompare(String(b.id), "es", { numeric: true })); // los 5 que más consume (de todo su histórico), en el orden de familia y subfamilia de a3ERP
@@ -935,15 +935,17 @@ async function appRoutes(req, res, url) {
       let total = null, orientativo = false, prA = null;
       if (propio) { const t = propio.items?.length ? totals(propio.items, !!propio.re).total : null; total = Number.isFinite(t) && t > 0 ? t : (Number.isFinite(Number(propio.total)) ? Number(propio.total) : null); }
       else { const cust = clienteConPedidos(account.customerId); const pr = prA = priceOrder({ items: o.lines.map((l) => ({ id: l.id, qty: l.qty, unit: "ud" })) }, cust, catalogNow()); total = totals(pr.items, !!cust?.recargoEquivalencia).total; orientativo = true; }
+      const conEspecial = (propio?.items ?? prA?.items ?? []).some((x) => x.especial); // algún artículo con precio o descuento propio: el total es de tarifa, aproximado
       return {
-        total, totalOrientativo: orientativo, paso, proximo: !!propio && !!ent && ent >= hoyD, entregaTexto: ent ? longDate(ent) : "",
+        total, totalOrientativo: orientativo, ...(conEspecial ? { tarifaAprox: true } : {}), paso, proximo: !!propio && !!ent && ent >= hoyD, entregaTexto: ent ? longDate(ent) : "",
         doc: sinDocumento(o.doc) ? "" : o.doc, pdf: !sinDocumento(o.doc), fecha: o.date, entrega: ent, origen: propio ? "app" : "a3erp",
         estado: "Recibido", // la empresa decidió que el cliente solo ve «Recibido» (sin «En preparación», «En reparto» ni «Entregado»)
         editable: !!pe?.ok, hasta: pe?.ok ? pe.texto : "", modificado: propio?.modified_at ?? null,
         lineas: o.lines.map((l) => { // «1 caja (6 uds)» igual que en el PDF; sin dato de caja (pedidos de a3ERP), unidades
           const g = propio?.items?.find((x) => String(x.product_id ?? x.id) === String(l.id)), cajas = g && g.unit === "caja" ? Number(g.boxes ?? g.qty) : 0;
           const imp = Number(g?.amount ?? prA?.items?.find((x) => String(x.id) === String(l.id))?.amount), pud = Number.isFinite(imp) && l.qty > 0 ? Math.round((imp / l.qty) * 1000) / 1000 : null;
-          return { id: l.id, nombre: l.name, uds: l.qty, pud, cant: cajas ? `${cajas} ${cajas === 1 ? "caja" : "cajas"} (${l.qty} uds)` : `${l.qty} ${l.qty === 1 ? "ud" : "uds"}` };
+          const esp = g?.especial ?? prA?.items?.find((x) => String(x.id) === String(l.id))?.especial ?? null; // «precio» / «descuento»: solo una nota, nunca el importe propio
+          return { id: l.id, nombre: l.name, uds: l.qty, pud, ...(esp ? { esp } : {}), cant: cajas ? `${cajas} ${cajas === 1 ? "caja" : "cajas"} (${l.qty} uds)` : `${l.qty} ${l.qty === 1 ? "ud" : "uds"}` };
         }),
       };
     });

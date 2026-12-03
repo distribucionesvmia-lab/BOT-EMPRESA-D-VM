@@ -33,7 +33,7 @@ export function pdfPedido(d) {
   for (const [k, v] of info) { if (!v) continue; txt(M, y, k, { b: true, pt: 10 }); for (const l of parte(v, W - 2 * M - 80)) { txt(M + 80, y, l, { pt: 10 }); y -= 14; } }
   y -= 8; linea(y); y -= 16; cabeceraTabla();
   for (const l of d.lineas) {
-    const nombre = parte(l.nombre, 205), formato = parte(l.formato ?? "", 88); const alto = Math.max(nombre.length, formato.length, 1) * 12 + 4;
+    const nombre = parte(l.nombre + (l.especial === "precio" ? " (precio especial)" : l.especial === "descuento" ? " (descuento)" : ""), 205), formato = parte(l.formato ?? "", 88); const alto = Math.max(nombre.length, formato.length, 1) * 12 + 4;
     if (y - alto < M + 30) { nueva(); cabeceraTabla(); }
     txt(M, y, String(l.cant), { pt: 9 }); formato.forEach((n, i) => txt(M + 38, y - i * 12, n, { pt: 9 })); nombre.forEach((n, i) => txt(M + 130, y - i * 12, n, { pt: 9 }));
     txt(W - M - 70, y, fmtP(l.precio), { pt: 9, der: true }); txt(W - M - 38, y, l.dto ? String(l.dto).replace(".", ",") + " %" : "—", { pt: 9, der: true }); txt(W - M, y, fmt(l.importe), { pt: 9, der: true });
@@ -42,7 +42,8 @@ export function pdfPedido(d) {
   if (y < M + 120) { nueva(); }
   y -= 4; linea(y); y -= 18;
   const fila = (k, v, b = false) => { txt(W - M - 130, y, k, { b, pt: b ? 11 : 10, der: true }); txt(W - M, y, v, { b, pt: b ? 11 : 10, der: true }); y -= b ? 18 : 15; };
-  fila("Base imponible", fmt(d.totales.base)); fila("IVA", fmt(d.totales.iva)); if (d.conRe) fila("Recargo de equivalencia", fmt(d.totales.re)); fila("Total con IVA", fmt(d.totales.total), true);
+  fila("Base imponible", fmt(d.totales.base)); fila("IVA", fmt(d.totales.iva)); if (d.conRe) fila("Recargo de equivalencia", fmt(d.totales.re)); const aprox = d.lineas.some((l) => l.especial); fila(aprox ? "Total con IVA (aprox.)" : "Total con IVA", fmt(d.totales.total), true);
+  if (aprox) { y -= 4; for (const l of parte("Precio aproximado: son precios de tarifa, sin aplicar tus precios especiales ni descuentos. El importe exacto es el de tu factura.", W - 2 * M)) { txt(M, y, l, { pt: 9, gris: true }); y -= 12; } }
   if (d.nota) { y -= 8; txt(M, y, "Observaciones", { b: true, pt: 10 }); y -= 14; for (const l of parte(d.nota, W - 2 * M)) { txt(M, y, l, { pt: 10 }); y -= 14; } }
   // bloque de marketing: QR + invitación a pedir desde la web (el QR se dibuja con rectángulos: no hace falta ninguna imagen)
   const ALTO_MK = 132;
@@ -54,7 +55,7 @@ export function pdfPedido(d) {
   QR_WEB.forEach((fila, r) => { for (let c = 0; c < N;) { if (fila[c] !== "1") { c++; continue; } let e = c; while (e < N && fila[e] === "1") e++; cur.push(Buffer.from(`${(qx + c * MOD).toFixed(2)} ${(qy + (N - 1 - r) * MOD).toFixed(2)} ${((e - c) * MOD).toFixed(2)} ${MOD} re f\n`)); c = e; } });
   const tx = M + 18; let ty = top - 34;
   txt(tx, ty, "¿Repetimos tu pedido?", { b: true, pt: 15 }); ty -= 20;
-  for (const l of ["Haz tu próximo pedido desde el móvil, cuando quieras:", "tus artículos habituales a mano y siempre a tu precio."]) { txt(tx, ty, l, { pt: 10 }); ty -= 14; }
+  for (const l of ["Haz tu próximo pedido desde el móvil, cuando quieras:", "tus artículos habituales a mano."]) { txt(tx, ty, l, { pt: 10 }); ty -= 14; }
   ty -= 6; txt(tx, ty, "Escanea el código QR o entra en", { pt: 10 }); txt(tx + ancho("Escanea el código QR o entra en ", 10), ty, WEB_TEXTO, { b: true, pt: 10 });
   ty -= 14; txt(tx, ty, "Haz tu pedido aquí", { b: true, pt: 11, gris: true });
   annots.push({ pag: paginas.length, rect: [tx + ancho("Escanea el código QR o entra en ", 10), ty + 16, tx + ancho("Escanea el código QR o entra en ", 10) + ancho(WEB_TEXTO, 10) + 4, ty + 28] });
@@ -92,6 +93,7 @@ export function lineaPdf(i) {
     cant: cajas ? `${cajas} ${cajas === 1 ? "caja" : "cajas"}` : `${ud} ${ud === 1 ? "ud" : "uds"}`,
     formato: cajas ? `Caja de ${porCaja || "?"} · ${ud} uds` : "Unidades",
     nombre: i.name ?? i.product_id, precio: i.price, dto: Number(i.discount) > 0 ? Number(i.discount) : 0, importe: i.amount,
+    ...(i.especial ? { especial: i.especial } : {}),
   };
 }
 

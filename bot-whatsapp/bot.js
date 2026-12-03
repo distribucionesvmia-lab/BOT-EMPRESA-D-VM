@@ -5,7 +5,7 @@ import { numberWords, NUMBER_WORDS, extractDelivery, explainDelivery, deliveryRo
 import { isTooGeneric } from "./identify.js";
 import { categorizar } from "./categorias.js";
 import { deliveryAllowed, longDate, puedeHoy, entregaHoyDisponible, AVISO_HOY } from "./delivery.js";
-import { priceLine, totals, soloCaja } from "./pricing.js";
+import { priceLine, totals, soloCaja, preciosPropiosActivos } from "./pricing.js";
 import { responder as responderAsistente } from "./asistente.js";
 import { interpretarPedido, esPedidoMultiple } from "./pedidolibre.js";
 
@@ -140,16 +140,21 @@ const itemsFromLines = (lines) =>
 
 /** Importes como los verá el cliente: precio y descuento suyos, base por línea y TOTAL CON IVA (y recargo de equivalencia si lo tiene). */
 function importes(items, customer = CLIENTE) {
-  const lines = items.map((i) => { const p = priceLine(i, CATALOG.find((x) => String(x.id) === String(i.id)), customer); return { amount: p.amount, vat: p.vat }; });
+  const lines = items.map((i) => { const p = priceLine(i, CATALOG.find((x) => String(x.id) === String(i.id)), customer); return { amount: p.amount, vat: p.vat, especial: p.especial ?? null }; });
   return { lines, ...totals(lines, !!customer?.recargoEquivalencia) };
 }
 const total = (items, customer) => importes(items, customer).total; // con IVA
+/** Si alguna línea tiene precio o descuento especial para este cliente, el importe es APROXIMADO (precios de tarifa): se dice. Nunca se enseña el precio ni el descuento propios. */
+const hayEspecial = (t) => t.lines.some((l) => l.especial);
+const NOTA_TARIFA = "_Precio aproximado: son precios de tarifa, sin aplicar tus precios especiales. El importe exacto lo verás en tu factura._";
+const marcaEspecial = (l) => (l?.especial === "precio" ? " _(precio especial)_" : l?.especial === "descuento" ? " _(descuento)_" : "");
 const detalleIva = (t) => (t.iva || t.re ? `_(base ${money(t.base)} + IVA ${money(t.iva)}${t.re ? ` + R.E. ${money(t.re)}` : ""})_` : "");
 const itemsText = (items) => {
   items = ordenarLineas([...items], (i) => i.id); // por familia, subfamilia y artículo, como en a3ERP
   const t = importes(items);
-  return items.map((i, k) => `• ${qtyLabel(i)} × ${i.name} = ${money(t.lines[k].amount)}${i.unsure ? " ⚠️" : ""}${i.note ? `\n   📝 ${i.note}` : ""}`).join("\n") +
-    `\n*Total con IVA: ${money(t.total)}*${detalleIva(t) ? `\n${detalleIva(t)}` : ""}` +
+  return items.map((i, k) => `• ${qtyLabel(i)} × ${i.name} = ${money(t.lines[k].amount)}${marcaEspecial(t.lines[k])}${i.unsure ? " ⚠️" : ""}${i.note ? `\n   📝 ${i.note}` : ""}`).join("\n") +
+    `\n*Total con IVA${hayEspecial(t) ? " (aprox.)" : ""}: ${money(t.total)}*${detalleIva(t) ? `\n${detalleIva(t)}` : ""}` +
+    (hayEspecial(t) ? `\n${NOTA_TARIFA}` : "") +
     (items.some((i) => i.unsure) ? `\n⚠️ _No estoy seguro de este artículo: escribe la marca o el formato exacto._` : "");
 };
 
@@ -482,12 +487,13 @@ function tablaPedido(titulo, items, subtitulo = "", o = null) {
   const g = o?.guardado;
   if (g?.length && g.every((l) => Number.isFinite(l.amount))) { // pedido hecho en la aplicación: se enseñan los precios e importes de ESE día, no los de hoy
     const t = totals(g.map((l) => ({ amount: l.amount, vat: l.vat })), !!o.re);
-    return { titulo, subtitulo: "Precios del día del pedido", filas: g.map((l) => ({ cant: `${l.qty} ${l.qty === 1 ? "ud" : "uds"}`, nombre: l.name ?? CATALOG.find((x) => String(x.id) === l.productId)?.name ?? l.productId, importe: l.amount, pud: pudDe(l.amount, l.qty) })), total: finito(Math.round(t.total * 100) / 100), conIva: true, ...(o?.doc ? { doc: String(o.doc) } : {}) };
+    return { titulo, subtitulo: "Precios del día del pedido", ...(g.some((l) => l.especial) ? { aprox: true } : {}), filas: g.map((l) => ({ ...(l.especial ? { esp: l.especial } : {}), cant: `${l.qty} ${l.qty === 1 ? "ud" : "uds"}`, nombre: l.name ?? CATALOG.find((x) => String(x.id) === l.productId)?.name ?? l.productId, importe: l.amount, pud: pudDe(l.amount, l.qty) })), total: finito(Math.round(t.total * 100) / 100), conIva: true, ...(o?.doc ? { doc: String(o.doc) } : {}) };
   }
   const imp = importes(items);
   return { // pedido de a3ERP (sin precios guardados): importes con los precios de hoy, sin dejar nunca un hueco en blanco
-    titulo, subtitulo: subtitulo || "Precios de hoy (orientativos)",
-    filas: items.map((i, k) => ({ cant: cantidadH(i), nombre: i.name, importe: finito(imp.lines[k]?.amount), pud: pudDe(imp.lines[k]?.amount, i.unit === "caja" ? i.qty * (upbOf(CATALOG.find((x) => String(x.id) === String(i.id))) ?? 1) : i.qty) })),
+    titulo, subtitulo: subtitulo || "Precios de tarifa de hoy (orientativos)",
+    ...(hayEspecial(imp) ? { aprox: true } : {}), // algún artículo tiene precio o descuento especial: el total es aproximado (tarifa)
+    filas: items.map((i, k) => ({ cant: cantidadH(i), nombre: i.name, ...(imp.lines[k]?.especial ? { esp: imp.lines[k].especial } : {}), importe: finito(imp.lines[k]?.amount), pud: pudDe(imp.lines[k]?.amount, i.unit === "caja" ? i.qty * (upbOf(CATALOG.find((x) => String(x.id) === String(i.id))) ?? 1) : i.qty) })),
     total: finito(Math.round(total(items) * 100) / 100), conIva: true, ...(o?.doc ? { doc: String(o.doc) } : {}),
   };
 }
@@ -497,7 +503,7 @@ function showLast(s) {
   if (!o) return { reply: "Todavía no tengo pedidos tuyos anteriores. ¿Quieres hacer uno?", session: s, ui: s.link ? { type: "link", title: "Hacer pedido", url: s.link } : buttons(["h:open", "Hacer pedido"]) };
   const items = itemsFromLines(o.lines);
   return {
-    reply: `🧾 *Tu último pedido* (${fmtDateFull(o.date)})\n\n` + items.map((i, k) => `• ${cantidadH(i)} · ${i.name} = ${money(importes(items).lines[k].amount)}`).join("\n") + `\n*Total con IVA: ${money(total(items))}*\n\n_Precios de hoy._`,
+    reply: `🧾 *Tu último pedido* (${fmtDateFull(o.date)})\n\n` + items.map((i, k) => `• ${cantidadH(i)} · ${i.name} = ${money(importes(items).lines[k].amount)}${marcaEspecial(importes(items).lines[k])}`).join("\n") + `\n*Total con IVA${hayEspecial(importes(items)) ? " (aprox.)" : ""}: ${money(total(items))}*\n\n_Precios de hoy._${hayEspecial(importes(items)) ? `\n${NOTA_TARIFA}` : ""}`,
     short: "🧾 *Tu último pedido*",
     cards: [tablaPedido(`Pedido del ${fmtDateFull(o.date)}`, items, "", o)],
     session: s,
@@ -612,11 +618,11 @@ const HUMAN_REPLY =
  * Devuelve { reply, ui?, session, order?, handoff? } sin tocar la red ni el disco.
  */
 export function handleMessage(session, rawText, ctx = {}) {
-  PRICES = session?.customer?.specialPrices ?? null;
+  PRICES = preciosPropiosActivos() ? (session?.customer?.specialPrices ?? null) : null; // a todos, el precio de tarifa (decisión de la empresa, 3/12/2026)
   CLIENTE = session?.customer ?? null;
   const catalogoBase = CATALOG;
   // Lo que a ESTE cliente le sale a 0 € (precio especial 0) o con el 100 % de descuento no se vende en el chat, igual que en el catálogo (el 0 € / 100 % general ya lo quita el programa al cargar el catálogo)
-  if (CLIENTE && (CLIENTE.specialPrices || CLIENTE.discounts)) { const ok = CATALOG.filter((p) => { const id = String(p.id), pr = CLIENTE.specialPrices?.[id] ?? p.price, d = CLIENTE.discounts?.[id] ?? p.discount ?? 0; return Number(pr) > 0 && Number(d) < 100; }); if (ok.length && ok.length !== CATALOG.length) CATALOG = ok; }
+  if (preciosPropiosActivos() && CLIENTE && (CLIENTE.specialPrices || CLIENTE.discounts)) { const ok = CATALOG.filter((p) => { const id = String(p.id), pr = CLIENTE.specialPrices?.[id] ?? p.price, d = CLIENTE.discounts?.[id] ?? p.discount ?? 0; return Number(pr) > 0 && Number(d) < 100; }); if (ok.length && ok.length !== CATALOG.length) CATALOG = ok; }
   try {
     return handleMessageInner(session, rawText, ctx);
   } finally {

@@ -47,13 +47,30 @@ export function promoVigente(product, hoy = hoyMadrid()) {
 /** ¿Hay descuento general de tarifa? NO (decisión de la empresa, 22/11/2026): solo descuentos y precios propios de cada cliente. DESCUENTO_TARIFA=1 lo reactiva. */
 export const descuentoTarifaActivo = () => process.env.DESCUENTO_TARIFA === "1";
 
+/** ¿Se aplican los precios y descuentos PROPIOS de cada cliente en lo que ve y en lo que se le calcula? NO (decisión de la empresa, 3/12/2026): a todos se les enseña y calcula con el precio de TARIFA (más las ofertas públicas del panel); lo propio se cobra en a3ERP al facturar. PRECIOS_PROPIOS=1 lo vuelve a aplicar. */
+export const preciosPropiosActivos = () => process.env.PRECIOS_PROPIOS === "1";
+// Un descuento solo puede ser un número entre 0 y 100; cualquier otra cosa (texto, vacío, negativo, más de 100) cuenta como SIN descuento: nunca se aplica un descuento raro.
+const pctValido = (v) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 && n <= 100 ? n : null; };
+
+/**
+ * ¿Tiene ESTE cliente en ESTE artículo un precio o un descuento especial (distinto de la tarifa)? Devuelve "precio", "descuento" o null.
+ * Solo sirve para poner una nota («Precio especial» / «Descuento») junto al precio de tarifa: nunca se enseña el importe ni el porcentaje.
+ */
+export function especialDe(product, customer, id) {
+  if (preciosPropiosActivos()) return null; // si se aplican sus precios, ya los ve: no hace falta nota
+  const sp = customer?.specialPrices?.[id], tarifa = Number(product?.price);
+  if (sp !== undefined && sp !== null && Number.isFinite(Number(sp)) && Number.isFinite(tarifa) && Math.abs(Number(sp) - tarifa) > 0.00005) return "precio";
+  const d = pctValido(customer?.discounts?.[id]);
+  if (d !== null && d > 0 && d < 100) return "descuento";
+  return null;
+}
+
 export function precioEfectivo(product, customer, id, precioDelPedido, hoy) {
-  // Un descuento solo puede ser un número entre 0 y 100; cualquier otra cosa (texto, vacío, negativo, más de 100) cuenta como SIN descuento: nunca se aplica un descuento raro.
-  const pct = (v) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 && n <= 100 ? n : null; };
-  let price = customer?.specialPrices?.[id] ?? product?.price ?? precioDelPedido ?? 0;
+  const propios = preciosPropiosActivos();
+  let price = (propios ? customer?.specialPrices?.[id] : undefined) ?? product?.price ?? precioDelPedido ?? 0;
   // Decisión de la empresa (22/11/2026): NO hay descuentos generales de tarifa (el Excel de artículos de a3ERP no trae descuento); solo valen los PROPIOS de cada cliente (Excel «Consumo»). DESCUENTO_TARIFA=1 vuelve a aplicar el de la tarifa.
-  const dtoTarifa = descuentoTarifaActivo() ? pct(product?.discount) : null;
-  let discount = pct(customer?.discounts?.[id]) ?? dtoTarifa ?? 0; // el descuento PROPIO del cliente en ese artículo (incluso 0 %) manda
+  const dtoTarifa = descuentoTarifaActivo() ? pctValido(product?.discount) : null;
+  let discount = (propios ? pctValido(customer?.discounts?.[id]) : null) ?? dtoTarifa ?? 0; // con PRECIOS_PROPIOS=1, el descuento PROPIO del cliente en ese artículo (incluso 0 %) manda
   const o = promoVigente(product, hoy);
   if (o) { if (o.tipo === "pct") discount = Math.max(discount, Number(o.valor)); else price = Math.max(0, Math.round((price - Number(o.valor)) * 10000) / 10000); }
   return { price, discount };
@@ -66,6 +83,7 @@ export function priceLine(item, product, customer, hoy) {
   const upb = Number.isInteger(product?.unitsPerBox) && product.unitsPerBox >= 1 ? product.unitsPerBox : null;
   const byBox = item.unit === "caja";
   const { price, discount } = precioEfectivo(product, customer, id, item.price, hoy);
+  const especial = especialDe(product, customer, id); // «precio» / «descuento» / null: solo para avisar de que en a3ERP se le aplicará algo propio
   const units = byBox ? qty * (upb ?? 1) : qty;
   return {
     unit: byBox ? "caja" : "ud",
@@ -75,6 +93,7 @@ export function priceLine(item, product, customer, hoy) {
     discount,
     vat: product?.vat ?? DEFAULT_VAT,
     amount: importeCentimos(units, price, discount) / 100,
+    ...(especial ? { especial } : {}),
     unsureBox: byBox && !upb, // pidió cajas pero no sabemos cuántas unidades trae cada una
   };
 }
