@@ -1655,6 +1655,19 @@ test("SEGURIDAD 2: clave del panel incorrecta y acciones del panel quedan anotad
   assert.equal((await call("GET", "/api/admin/seguridad")).status, 403); // sin la clave, no se ve
 });
 
+test("GUARDIÁN: bloquear y desbloquear una dirección a mano exige la clave y la confirmación, rechaza la oficina y queda anotado", async () => {
+  assert.equal((await call("GET", "/api/admin/ips-bloqueadas")).status, 403);
+  assert.equal((await call("POST", "/api/admin/ips-bloqueadas", { body: { ip: "8.8.8.8", horas: 5, confirmo: true } })).status, 403); // sin clave, nada
+  assert.equal((await call("POST", "/api/admin/ips-bloqueadas", { admin: true, body: { ip: "8.8.8.8", horas: 5 } })).status, 400); // sin confirmar
+  for (const mala of [{ ip: "127.0.0.1", horas: 5 }, { ip: "192.168.1.9", horas: 5 }, { ip: "8.8.8.8", horas: 999 }, { ip: "x;y", horas: 5 }]) assert.equal((await call("POST", "/api/admin/ips-bloqueadas", { admin: true, body: { ...mala, confirmo: true } })).status, 400, JSON.stringify(mala));
+  const ok = await call("POST", "/api/admin/ips-bloqueadas", { admin: true, body: { ip: "8.8.8.8", horas: 5, motivo: "prueba", confirmo: true } }); assert.equal(ok.status, 200); assert.equal(ok.json.ip, "8.8.8.8");
+  const lista = (await call("GET", "/api/admin/ips-bloqueadas", { admin: true })).json.lista; assert.deepEqual(lista.map((x) => [x.ip, x.motivo]), [["8.8.8.8", "prueba"]]);
+  const hs = (await call("GET", "/api/admin/seguridad", { admin: true })).json; assert.ok(hs.porTipo.some((x) => x.tipo === "ip-bloqueada-a-mano"));
+  assert.equal((await call("POST", "/api/admin/ips-bloqueadas/quitar", { admin: true, body: { ip: "8.8.8.8" } })).status, 400);
+  const q = await call("POST", "/api/admin/ips-bloqueadas/quitar", { admin: true, body: { ip: "8.8.8.8", confirmo: true } }); assert.equal(q.json.quitada, true);
+  assert.deepEqual((await call("GET", "/api/admin/ips-bloqueadas", { admin: true })).json.lista, []);
+});
+
 test("BANDEJA DE ENTRADA: subcarpetas BASE-CLIENTES / BASE-HISTORICO / BASE-ARTICULOS (tipo por carpeta, «Último», avisos y archivar en su propia «aplicados»)", async () => {
   const carpeta = path.join(dir, "entrada"), A = { headers: { Authorization: `Bearer ${ADMIN}` } };
   for (const s of ["BASE-CLIENTES", "BASE-HISTORICO", "BASE-ARTICULOS", "otra-carpeta"]) fs.mkdirSync(path.join(carpeta, s), { recursive: true });

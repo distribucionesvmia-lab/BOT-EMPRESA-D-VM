@@ -14,6 +14,7 @@ import { ipDe, eventoSeguridad, hechosQuePidenAtencion } from "./seguridad.js";
 import { etiquetaAccion } from "./actividad.js";
 import { claveCodigoOficina } from "./nif-key.js";
 import { leerPausa, guardarPausa } from "./pausa.js";
+import { listaBloqueos, bloquearIp, desbloquearIp } from "./bloqueo-ips.js";
 import { TEMPORADAS, validarTemporada, temporadaActiva } from "./temporada.js";
 import { revisar } from "./revision-seguridad.js";
 import { crear2fa } from "./panel-2fa.js";
@@ -546,6 +547,23 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
       const v = guardarPausa(accounts, { entradas: b.entradas, pedidos: b.pedidos, motivo: b.motivo });
       eventoSeguridad("pausa-de-emergencia", `${v.entradas ? "entradas pausadas" : "entradas abiertas"}, ${v.pedidos ? "pedidos pausados" : "pedidos abiertos"}`);
       return send(res, 200, v), true;
+    }
+    // ---- Direcciones bloqueadas A MANO (la oficina o su asistente de seguridad): la app de los clientes las rechaza; caducan y se pueden quitar ----
+    if (p === "/api/admin/ips-bloqueadas" && get) return send(res, 200, { lista: listaBloqueos(accounts) }), true;
+    if (p === "/api/admin/ips-bloqueadas" && post) {
+      const b = (await readJson(req)) ?? {};
+      if (b.confirmo !== true) return send(res, 400, { error: "Hace falta confirmar." }), true;
+      try {
+        const v = bloquearIp(accounts, b.ip, b.horas, b.motivo, { nunca: String(process.env.ESCUDO_NUNCA_BLOQUEAR ?? "").split(",") });
+        eventoSeguridad("ip-bloqueada-a-mano", `${v.ip} ${Math.round((v.hasta - v.desde) / 3600e3)} h · ${v.motivo || "sin motivo"}`);
+        return send(res, 200, v), true;
+      } catch (e) { return send(res, 400, { error: e.message }), true; }
+    }
+    if (p === "/api/admin/ips-bloqueadas/quitar" && post) {
+      const b = (await readJson(req)) ?? {};
+      if (b.confirmo !== true) return send(res, 400, { error: "Hace falta confirmar." }), true;
+      try { const quitada = desbloquearIp(accounts, b.ip); if (quitada) eventoSeguridad("ip-desbloqueada-a-mano", String(b.ip).slice(0, 45)); return send(res, 200, { ok: true, quitada }), true; }
+      catch (e) { return send(res, 400, { error: e.message }), true; }
     }
     // ---- Contraseñas de los clientes: quién se ha activado (creó su contraseña) y restablecer si hace falta ----
     if (post) { const mq = /^\/api\/admin\/cliente\/([\w-]{1,20})\/precios-propios\/quitar$/.exec(p); // quita los precios y descuentos propios de UN cliente (copia antes)

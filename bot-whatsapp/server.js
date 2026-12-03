@@ -10,6 +10,7 @@ import { makeToken, readToken } from "./links.js";
 import { getDb } from "./db.js";
 import { priceOrder, totals } from "./pricing.js";
 import { createAuth, rateLimiter } from "./auth.js";
+import { ipBloqueada } from "./bloqueo-ips.js";
 import { leerPausa, TEXTO_PAUSA_PEDIDOS } from "./pausa.js";
 import { crearFrenoCopia } from "./freno-copia.js";
 import { estadoCliente } from "./revision-seguridad.js";
@@ -1101,7 +1102,7 @@ const servidorHttp = http
       if (ajeno) { eventoSeguridad("peticion-de-otra-web", `${ajeno} ${req.method} ${url.pathname.slice(0, 40)}`); return void res.writeHead(403, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cabecerasSeguridad() }).end('{"error":"Petición no permitida desde otra web"}'); }
     }
     if (escudo && url.pathname !== "/health" && url.pathname !== "/webhook") {
-      const dir = ipDe(req, process.env.TRUST_PROXY === "1"), corte = escudo.revisa(dir, url.pathname + (url.search ? "?" : ""));
+      const dir = ipDe(req, process.env.TRUST_PROXY === "1"), corte = ipBloqueada(getAccountsDb(), dir) ?? escudo.revisa(dir, url.pathname + (url.search ? "?" : "")); // primero lo que la oficina ha bloqueado a mano
       if (corte) {
         if (corte.nuevo) eventoSeguridad(corte.motivo, `bloqueada ${Math.round(corte.espera / 60)} min`);
         return void res.writeHead(429, { "Retry-After": String(corte.espera), "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...cabecerasSeguridad() }).end("Demasiadas peticiones. Inténtalo más tarde.");
