@@ -17,7 +17,7 @@ import { estadoCliente } from "./revision-seguridad.js";
 import { resumenGeo } from "./geoip.js";
 import { turnstileActivo, retoPropioActivo } from "./seguridad.js";
 import { temporadaActiva } from "./temporada.js";
-import { cabecerasSeguridad, CSP, eventoSeguridad, usarRegistro, ipDe, claveDebil, crearEscudo, origenAjeno, panelPermitido, cspEstricta, hechosQuePidenAtencion } from "./seguridad.js";
+import { firmaWebhookValida, cabecerasSeguridad, CSP, eventoSeguridad, usarRegistro, ipDe, claveDebil, crearEscudo, origenAjeno, panelPermitido, cspEstricta, hechosQuePidenAtencion } from "./seguridad.js";
 import { createAdmin } from "./admin.js";
 import { crearActualizador } from "./actualizar-datos.js";
 import { estadoSistema, crearVigilante } from "./monitor.js";
@@ -96,6 +96,7 @@ const topePedidos = (cuentaId, via = "") => {
   return "";
 };
 const pedidosLimite = rateLimiter(Number(process.env.PEDIDOS_LIMIT ?? 30), 3600e3); // pedidos enviados por cliente y hora (aunque alguien robara un código, no podría mandar cientos)
+const chatLimite = rateLimiter(Number(process.env.CHAT_LIMIT ?? 40), 60e3); // mensajes al chat por cliente y minuto (una persona escribe unos pocos; así nadie puede saturar el programa con mensajes pesados)
 const latidoLimite = rateLimiter(Number(process.env.LATIDO_LIMIT ?? 20), 60e3); // latidos por minuto y cliente (el normal es 1 cada 45 s)
 const errLimitCliente = rateLimiter(Number(process.env.ERR_LIMIT ?? 30), 3600e3), errLimitIp = rateLimiter(Number(process.env.ERR_LIMIT_IP ?? 60), 3600e3); // avisos de error por hora: por cliente y, sin sesión, por dirección
 import { puedeEditarPedido, plazoModificacion, longDate, weekday, addDays } from "./delivery.js";
@@ -412,11 +413,8 @@ function webOrderRoutes(req, res, url) {
 }
 
 function validSignature(raw, header) {
-  if (!APP_SECRET) return true; // solo para pruebas locales
-  if (!header) return false;
-  const expected = "sha256=" + crypto.createHmac("sha256", APP_SECRET).update(raw).digest("hex");
-  const a = Buffer.from(expected), b = Buffer.from(header);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  // Sin APP_SECRET NO se acepta nada (antes se aceptaba «para pruebas locales»: con el programa abierto a internet, cualquiera podía mandar mensajes falsos «de» un cliente y hacer pedidos en su nombre). Solo en la demo y las pruebas.
+  return firmaWebhookValida(raw, header, APP_SECRET, { permitirSinClave: process.env.DEMO === "1" || !!process.env.VM_TEST });
 }
 
 // ---- Aplicación web de los clientes (sin WhatsApp): acceso con teléfono + PIN y vista del distribuidor ----
@@ -693,6 +691,7 @@ async function appRoutes(req, res, url) {
   if (p === "/api/chat" && req.method === "POST") {
     if (!account) return void sendJson(res, 401, { error: "No has iniciado sesión." });
     if (!isJson(req)) return void sendJson(res, 415, { error: "Formato no válido" });
+    if (!chatLimite(String(account.customerId))) { eventoSeguridad("chat-demasiado-rapido", `cliente ${account.customerId}`); return void sendJson(res, 429, { error: "Vas muy deprisa.", reply: "Vas muy deprisa. Espera un minuto y vuelve a escribirme." }); }
     const body = await readJson(req);
     const text = typeof body?.text === "string" ? body.text.slice(0, 1000) : "";
     const msgId = typeof body?.id === "string" && /^[\w-]{8,64}$/.test(body.id) ? body.id : undefined;

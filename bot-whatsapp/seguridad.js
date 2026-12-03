@@ -62,16 +62,28 @@ let registro = null, ultimoRegistro = new Map();
 /** Dónde se guardan los hechos sospechosos para el panel y los avisos por correo (lo pone server.js con la base de cuentas). */
 export const usarRegistro = (fn) => { registro = typeof fn === "function" ? fn : null; };
 /** Dirección real de quien llama. Detrás de Cloudflare/un proxy (TRUST_PROXY=1) se usa la que pone el proxy: sin esto, TODOS los clientes parecerían uno solo y los límites de intentos bloquearían a todos a la vez. */
+/** IPv6 de internet (2000::/3): quien tiene IPv6 recibe un bloque entero (/64) y puede cambiar de dirección dentro de él cuando quiera, así que los límites por dirección se aplican al BLOQUE (los 4 primeros grupos). IPv4, locales y redes privadas quedan igual. */
+export const agrupaIp = (ip) => {
+  const t = String(ip ?? "").trim().replace(/%.*$/, "").toLowerCase();
+  const v4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(t); if (v4) return v4[1];
+  if (!t.includes(":") || !/^[23]/.test(t)) return String(ip ?? "");
+  const mitades = t.split("::"); if (mitades.length > 2) return String(ip ?? "");
+  const cab = mitades[0] ? mitades[0].split(":") : [], col = mitades.length === 2 && mitades[1] ? mitades[1].split(":") : [];
+  if (mitades.length === 1 ? cab.length !== 8 : cab.length + col.length > 7) return String(ip ?? "");
+  const grupos = mitades.length === 1 ? cab : [...cab, ...Array(8 - cab.length - col.length).fill("0"), ...col];
+  if (grupos.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return String(ip ?? "");
+  return grupos.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::";
+};
 export const ipDe = (req, confiar = process.env.TRUST_PROXY === "1") => {
   if (confiar) {
     // El proxy (Tailscale Funnel, Cloudflare, cloudflared…) AÑADE la dirección real de quien llama AL FINAL de X-Forwarded-For; lo que va antes lo puede haber escrito el propio visitante
     // para hacerse pasar por otra dirección (y saltarse los límites de intentos, los bloqueos y el filtro por país). Por eso se usa el ÚLTIMO elemento, nunca el primero.
     // CF-Connecting-IP solo se cree con TRUST_CF_HEADER=1 (si la web está SOLO detrás de Cloudflare, que lo pone siempre): sin Cloudflare cualquiera puede mandarlo.
     const partes = String(req.headers["x-forwarded-for"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-    if (partes.length) return partes[partes.length - 1];
-    if (process.env.TRUST_CF_HEADER === "1") { const cf = String(req.headers["cf-connecting-ip"] ?? "").trim(); if (cf) return cf; }
+    if (partes.length) return agrupaIp(partes[partes.length - 1]);
+    if (process.env.TRUST_CF_HEADER === "1") { const cf = String(req.headers["cf-connecting-ip"] ?? "").trim(); if (cf) return agrupaIp(cf); }
   }
-  return req.socket?.remoteAddress || "?";
+  return agrupaIp(req.socket?.remoteAddress || "?");
 };
 /** ¿La clave del panel es corta o fácil de adivinar? (nunca se devuelve la clave) */
 export const claveDebil = (c) => {
@@ -229,3 +241,11 @@ export const manejadoresEnLinea = (html) => [...String(html).matchAll(/[\s"'`<]o
 
 /** ¿La conexión del cliente es HTTPS? Lo dice PUBLIC_URL (`seguro`) o, detrás de un túnel/proxy de confianza, Cloudflare (CF-Visitor) o X-Forwarded-Proto. */
 export const conexionHttps = (req, { seguro = false, confiarProxy = false } = {}) => !!(seguro || (confiarProxy && req && (/"scheme"\s*:\s*"https"/.test(String(req.headers?.["cf-visitor"] ?? "")) || String(req.headers?.["x-forwarded-proto"] ?? "").split(",")[0].trim().toLowerCase() === "https")));
+
+/** ¿El aviso de WhatsApp (Meta) viene de verdad de Meta? Lleva una firma HMAC-SHA256 del cuerpo con el APP_SECRET. Sin clave configurada se RECHAZA todo (salvo permitirSinClave: demo y pruebas). */
+export function firmaWebhookValida(raw, header, secreto, { permitirSinClave = false } = {}) {
+  if (!secreto) return !!permitirSinClave;
+  if (typeof header !== "string" || !header) return false;
+  const esperado = Buffer.from("sha256=" + crypto.createHmac("sha256", secreto).update(raw).digest("hex")), recibido = Buffer.from(header);
+  return esperado.length === recibido.length && crypto.timingSafeEqual(esperado, recibido);
+}

@@ -6,9 +6,19 @@ import { categorizar } from "./categorias.js";
 import { recomendarPara } from "./asistente.js";
 
 /** Cómo suena una palabra: «kiero» = «quiero», «kajas» = «cajas», «bezolla» = «bezoya». */
-export const fon = (w) => norm(w).replace(/[^a-z0-9]/g, "")
-  .replace(/h/g, "").replace(/ll/g, "y").replace(/qu/g, "k").replace(/c(?=[ei])/g, "s").replace(/c/g, "k").replace(/z/g, "s").replace(/v/g, "b")
-  .replace(/g(?=[ei])/g, "j").replace(/w/g, "b").replace(/(.)\1+/g, "$1");
+// Con memoria: se llama una vez por cada palabra del catálogo en cada artículo del mensaje (con 8.000 artículos, un mensaje con 100 comas tardaba 7 s y dejaba el programa parado para todos). La memoria tiene tope para que nadie pueda llenarla.
+const FON_MEMO = new Map();
+export const fon = (w) => {
+  const k = String(w); let r = FON_MEMO.get(k);
+  if (r === undefined) {
+    r = norm(k).replace(/[^a-z0-9]/g, "")
+      .replace(/h/g, "").replace(/ll/g, "y").replace(/qu/g, "k").replace(/c(?=[ei])/g, "s").replace(/c/g, "k").replace(/z/g, "s").replace(/v/g, "b")
+      .replace(/g(?=[ei])/g, "j").replace(/w/g, "b").replace(/(.)\1+/g, "$1");
+    if (FON_MEMO.size >= 60_000) FON_MEMO.clear();
+    FON_MEMO.set(k, r);
+  }
+  return r;
+};
 
 // Palabras del idioma del pedido que se corrigen si vienen mal escritas (solo si NO son una palabra del catálogo)
 const VOCABULARIO = ["quiero", "quisiera", "necesito", "ponme", "dame", "mandame", "apuntame", "anademe", "cajas", "caja", "unidades", "unidad", "barril", "barriles", "latas", "lata",
@@ -119,7 +129,7 @@ function interpretarTrozo(z, ctx, previo) {
   const hereda = qty != null && !unitCaja && !unitUd && !formato && previo?.cajas && /^\d+$/.test(ws[0] ?? "") && ws[1] === "de"; // «2 cajas de X y 3 de Y» y también por voz: «dos cajas de X y una de Y» (ws ya trae los números en cifras)
   const unit = unitCaja || (hereda && !unitUd) ? "caja" : "ud";
   const unitStated = unitCaja || unitUd || hereda || !!formato;
-  const query = resto.filter((w) => !STOP.has(w) && !w.startsWith("m_") && !/^\d+$/.test(w));
+  const query = resto.filter((w) => !STOP.has(w) && !w.startsWith("m_") && !/^\d+$/.test(w)).slice(0, 12); // el nombre de un artículo no tiene más de unas palabras; más es un abuso (cada palabra recorre todo el catálogo)
   if (!query.length && !medida) return { tipo: "nada" };
   if (qty != null && (qty < 1 || qty > 999)) return { tipo: "nada" };
   const mods = query.filter((w) => MODS.has(w));
@@ -139,8 +149,9 @@ function interpretarTrozo(z, ctx, previo) {
     return n;
   };
   const fila = prods.map((x) => {
-    const niveles = core.map((w, k) => nivel(w, x, k === 0));
-    return { x, niveles, ok: niveles.every((n) => n > 0), aprox: niveles.some((n) => n === 1) };
+    const niveles = []; // se para en la primera palabra que no encaja (ya no puede ser candidato): mismo resultado, mucho menos trabajo
+    for (let k = 0; k < core.length; k++) { const n = nivel(core[k], x, k === 0); niveles.push(n); if (n === 0) break; }
+    return { x, niveles, ok: niveles.length === core.length && niveles.every((n) => n > 0), aprox: niveles.some((n) => n === 1) };
   });
   let cands = fila.filter((f) => f.ok);
   if (!cands.length) {
@@ -197,12 +208,14 @@ function interpretarTrozo(z, ctx, previo) {
  * clase de duda: «ambiguo» (varios artículos igual de buenos), «confirmar» (parece este, pero escrito «de oído»), «formato» (no existe el formato pedido),
  * «medida» (no existe esa medida), «variante» (no hay ninguno con ese matiz), «sin_coincidencia» (no existe), «recomendar» (pide una recomendación).
  */
+const MAX_TROZOS = 40;
 export function interpretarPedido(texto, { catalogo, habituales = new Set(), bought = new Set(), precioOf = (p) => p.price } = {}) {
   const idx = indice(catalogo);
   const ctx = { catalogo, idx, habituales, bought, precioOf };
   const out = { claros: [], dudas: [], pideTotal: false, noConfirmar: false };
   let previo = null;
-  for (const z of trozos(texto)) {
+  const todos = trozos(texto); out.recortado = todos.length > MAX_TROZOS;
+  for (const z of todos.slice(0, MAX_TROZOS)) { // un pedido real no pasa de unas decenas de artículos; más es un abuso (cada artículo recorre todo el catálogo)
     const r = interpretarTrozo(z, ctx, previo);
     if (r.tipo === "nada") continue;
     if (r.tipo === "total") { out.pideTotal = true; continue; }

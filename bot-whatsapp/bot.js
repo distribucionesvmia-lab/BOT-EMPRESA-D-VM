@@ -459,6 +459,7 @@ function pedidoLibre(s, texto, lead = "") {
     else if (d.clase === "sin_coincidencia") { avisos.push(`• *${cuando(d)}*: no lo encuentro en el catálogo con seguridad, así que no he añadido nada.${n ? ` Por si te sirve: ${d.productos.slice(0, 3).map(alt).join("; ")}.` : " Prueba con la marca, o escribe *persona*."}`); if (!sugeridos.length) sugeridos = d.productos; }
     else if (d.clase === "recomendar") { avisos.push(d.productos.length ? `• *${cuando(d)}*: te sirven ${d.productos.map(alt).join("; ")}.` : `• *${cuando(d)}*: ${d.mensaje ?? "dime un poco más."}`); if (!sugeridos.length) sugeridos = d.productos; }
   }
+  if (r.recortado) avisos.push("• Tu mensaje tenía demasiados artículos: solo he leído los primeros 40. Mándame el resto en otro mensaje.");
   s.pendientes = pend.slice(1);
   s.reco = sugeridos.map((p) => String(p.id));
   const cab = s.cart.length ? `✅ *Anotado.* Tu pedido hasta ahora:\n${itemsText(s.cart)}` : (r.pideTotal ? "Todavía no hay nada anotado con seguridad, así que no hay total." : "");
