@@ -14,16 +14,16 @@ export const TIPOS = [
   { nombre: "Vinos", icono: "🍷", subs: ["Tintos", "Blancos", "Rosados", "Espumosos y cava", "Bag in box", "Estuches y lotes", "Otros vinos"], defecto: "Otros vinos" },
   { nombre: "Licores y destilados", icono: "🥃", subs: ["Licores y destilados"], defecto: "Licores y destilados" },
   { nombre: "Cervezas", icono: "🍺", subs: ["Lata", "Botella", "Sin alcohol", "Radler", "Especiales", "Otras cervezas"], defecto: "Otras cervezas" },
-  { nombre: "Café e infusiones", icono: "☕", subs: ["Café en grano y molido", "Café descafeinado", "Cápsulas", "Infusiones y té", "Azúcar y sobres", "Siropes", "Otros de café"], defecto: "Café en grano y molido" },
+  { nombre: "Café e infusiones", icono: "☕", subs: ["Café en grano y molido", "Café descafeinado", "Cápsulas", "Soluble y de vaso", "Infusiones y té", "Azúcar y sobres", "Siropes", "Otros de café"], defecto: "Café en grano y molido" },
   { nombre: "Aceites, vinagres y salsas", icono: "🫒", subs: ["Aceites", "Vinagres", "Tomate y salsas", "Mostaza, mayonesa y kétchup"], defecto: "Tomate y salsas" },
   { nombre: "Conservas y legumbres", icono: "🥫", subs: ["Pescado y marisco", "Verduras y encurtidos", "Legumbres", "Frutas en almíbar", "Carne en conserva", "Conservas varias"], defecto: "Conservas varias" },
   { nombre: "Desayuno y dulces", icono: "🍪", subs: ["Galletas", "Cereales", "Chocolates y bombones", "Cacao", "Mermeladas y miel", "Postres", "Dulces varios"], defecto: "Dulces varios" },
   { nombre: "Despensa y snacks", icono: "🥜", subs: ["Arroz, pasta y harinas", "Caldos y sopas", "Frutos secos", "Snacks y picos", "Especias y sal", "Despensa varia"], defecto: "Despensa varia" },
   { nombre: "Charcutería y quesos", icono: "🧀", subs: ["Curados", "Cocidos y fiambres", "Bacon y salchichas", "Quesos", "Patés", "Lotes y loncheados", "Embutidos"], defecto: "Embutidos" },
   { nombre: "Congelados y preparados", icono: "❄️", subs: ["Pan y barras", "Bollería", "Salados", "Hamburguesas", "Bacalao y pescado", "Platos preparados"], defecto: "Platos preparados" },
-  { nombre: "Menaje y cristalería", icono: "🍽️", subs: ["Vasos", "Copas", "Cubertería", "Vajilla", "Cuchillería", "Ollas y sartenes", "Fuentes, bandejas y cubetas", "Utensilios de cocina", "Repostería y moldes", "Bar y camarero", "Cocina y complementos"], defecto: "Cocina y complementos" },
-  { nombre: "Desechables y envases", icono: "📦", subs: ["Vasos y platos desechables", "Un solo uso", "Manteles y servilletas", "Bolsas, film y aluminio", "Tarrinas y bandejas", "Cañas y palillos", "Higiénico", "Envases", "Consumibles"], defecto: "Consumibles" },
-  { nombre: "Limpieza", icono: "🧴", subs: ["Limpieza y químicos"], defecto: "Limpieza y químicos" },
+  { nombre: "Menaje y cristalería", icono: "🍽️", subs: ["Vasos", "Copas", "Cubertería", "Vajilla", "Cuchillería", "Ollas y sartenes", "Fuentes, bandejas y cubetas", "Utensilios de cocina", "Repostería y moldes", "Bar y camarero", "Dispensadores y soportes", "Cocina y complementos"], defecto: "Cocina y complementos" },
+  { nombre: "Desechables y envases", icono: "📦", subs: ["Vasos y platos desechables", "Cubiertos desechables", "Un solo uso", "Manteles y servilletas", "Bolsas, film y aluminio", "Tarrinas y bandejas", "Cañas y palillos", "Higiénico", "Envases", "Consumibles"], defecto: "Consumibles" },
+  { nombre: "Limpieza", icono: "🧴", subs: ["Limpieza y químicos", "Fregonas, escobas y cubos", "Bayetas, paños y estropajos", "Bolsas de basura", "Ambientadores e insecticidas", "Jabones y manos"], defecto: "Limpieza y químicos" },
   { nombre: "Otros productos", icono: "🛒", subs: ["Tienda", "Otros"], defecto: "Otros" },
 ];
 const T = (n) => TIPOS.find((t) => t.nombre === n);
@@ -48,7 +48,7 @@ const RUTAS = {
   "92": ["Congelados y preparados", "Pan y barras"], "92.1": ["Congelados y preparados", "Bollería"], "92.4": ["Congelados y preparados", "Bollería"], "92.5": ["Congelados y preparados", "Bollería"], "92.3": ["Congelados y preparados", "Salados"], "92.6": ["Congelados y preparados", "Salados"], "94": ["Congelados y preparados", "Hamburguesas"], "75": ["Congelados y preparados", "Bacalao y pescado"], "76": ["Congelados y preparados", "Platos preparados"], "79": ["Congelados y preparados", "Platos preparados"],
   "54": ["Menaje y cristalería", null, "Cocina y complementos"], "55": ["Menaje y cristalería", null, "Vasos"], "55.2*": ["Menaje y cristalería", "Copas"], "57": ["Menaje y cristalería", "Cubertería"], "58": ["Menaje y cristalería", null, "Cocina y complementos"], "59": ["Menaje y cristalería", "Cuchillería"], "61": ["Menaje y cristalería", "Vajilla"],
   "56": ["Desechables y envases", null, "Consumibles"], "56.1": ["Desechables y envases", "Vasos y platos desechables"], "56.2": ["Desechables y envases", null, "Un solo uso"], "56.3": ["Desechables y envases", "Higiénico"], "69": ["Desechables y envases", "Envases"],
-  "60": ["Limpieza", "Limpieza y químicos"], "95": ["Otros productos", "Tienda"], "99": ["Otros productos", null, "Otros"],
+  "60": ["Limpieza", null], "95": ["Otros productos", "Tienda"], "99": ["Otros productos", null, "Otros"],
 };
 const RUTA_COMODIN = Object.entries(RUTAS).filter(([k]) => k.endsWith("*")).map(([k, v]) => [k.slice(0, -1), v]).sort((a, b) => b[0].length - a[0].length);
 const rutaDe = (f) => {
@@ -71,13 +71,13 @@ const NOMBRE_SUBS = {
     [/almibar|melocoton|pina |piña|\bfruta|macedonia|cocktail|mandarina|pera |albaricoque/, "Frutas en almíbar"],
     [/atun|bonito|sardina|sardinilla|mejillon|caballa|anchoa|berberecho|pulpo|calamar|chipiron|navaja|almeja|bacalao|salmon|ventresca|melva|zamburina|pescado|marisco|boquerones|huevas/, "Pescado y marisco"],
     [/meica|corned|bockwurst|frankfurter|paté|pate |carne|callos|fiambre/, "Carne en conserva"],
-    [/pimiento|esparrago|champi|alcachofa|\bmaiz\b|guisante|judias|zanahoria|menestra|remolacha|pepinillo|aceituna|encurtido|cebolla|espinaca|coliflor|verdura|palmito|setas|tomate/, "Verduras y encurtidos"],
+    [/pimiento|esparrago|champi|alcachofa|\bmaiz\b|guisante|judias?|zanahoria|menestra|remolacha|pepinillo|choucroute|aceituna|encurtido|cebolla|espinaca|coliflor|verdura|palmito|setas|tomate/, "Verduras y encurtidos"],
   ],
   "Desayuno y dulces": [[/galleta|cuetara|maria|cracker|barquillo|bizcocho|magdalena/, "Galletas"], [/cereal|muesli|corn flakes|copos/, "Cereales"], [/chocolate|bombon|tableta|turron|polvoron/, "Chocolates y bombones"], [/cacao|colacao|nesquik|cola cao/, "Cacao"], [/mermelada|miel|confitura|crema de untar|nocilla|nutella/, "Mermeladas y miel"], [/postre|natilla|flan|gelatina|cuajada/, "Postres"]],
   "Despensa y snacks": [[/frutos secos|almendra|cacahuete|pistacho|anacardo|nueces|nuez|avellana|\bmix\b/, "Frutos secos"], [/pringles|patata|snack|aperitivo|gusanito|palomita|nachos|pico|grissini|regañas|rosquilla|pipa/, "Snacks y picos"], [/arroz|pasta|macarron|espagueti|fideo|harina|maizena|tallarin|cuscus/, "Arroz, pasta y harinas"], [/caldo|sopa|pastilla|concentrado/, "Caldos y sopas"], [/especia|pimenton|oregano|comino|sal |pimienta|azafran|laurel|curry|colorante/, "Especias y sal"]],
   "Charcutería y quesos": [[/gazpacho|salmorejo|empanadilla|tortilla|ensaladilla|masa/, "@Congelados y preparados|Platos preparados"], [/queso|mozzarella|parmesano|emmental|tierno|curado queso|manchego/, "Quesos"], [/bacon|panceta|salchicha|chorizo fresco|longaniza|morcilla/, "Bacon y salchichas"], [/pate|paté|foie|sobrasada/, "Patés"], [/jamon cocido|york|pavo|fiambre|mortadela|cocido/, "Cocidos y fiambres"], [/jamon|lomo|salchichon|chorizo|curado|paleta|cecina|fuet|salami|taquitos/, "Curados"], [/torrezno|panceta/, "Bacon y salchichas"], [/lote|lonchead|sobre/, "Lotes y loncheados"]],
   "Congelados y preparados": [[/croissant|napolitana|palmera|donut|ensaimada|magdalena|bolleria|caracola/, "Bollería"], [/barra|pan |panecillo|baguette|chapata|hogaza/, "Pan y barras"], [/hamburguesa|burger/, "Hamburguesas"], [/bacalao|merluza|pescado|calamar|gamba|langostino/, "Bacalao y pescado"]],
-  "Café e infusiones": [[/\btaza|\bplato|platillo/, "@Menaje y cristalería|Vajilla"], [/paletina|portavasos|vaso carton|agitador/, "@Desechables y envases|Un solo uso"], [/galleta|muffin|palmera|magdalena|bizcocho|croissant/, "@Desayuno y dulces|Galletas"], [/capsula|monodosis nespresso|dolce gusto/, "Cápsulas"], [/descafeinado|\bdesc\b/, "Café descafeinado"], [/infusion|te |manzanilla|poleo|tila|twinings|rooibos/, "Infusiones y té"], [/azucar|sobre|edulcorante/, "Azúcar y sobres"], [/sirope/, "Siropes"], [/cafe|mocay|grano|molido|soluble/, "Café en grano y molido"]],
+  "Café e infusiones": [[/\btaza|\bplato|platillo/, "@Menaje y cristalería|Vajilla"], [/portavasos|vaso carton/, "@Desechables y envases|Vasos y platos desechables"], [/paletina|agitador/, "@Desechables y envases|Cañas y palillos"], [/galleta|muffin|palmera|magdalena|bizcocho|croissant/, "@Desayuno y dulces|Galletas"], [/capsula|monodosis nespresso|dolce gusto/, "Cápsulas"], [/descafeinado|\bdesc\b/, "Café descafeinado"], [/infusion|te |manzanilla|poleo|tila|twinings|rooibos/, "Infusiones y té"], [/leche condensada|condensada|lechera|choco|cacao/, "Otros de café"], [/soluble|\bvaso (capp?uc|caf|ame|lat)|capp?uccino|latte/, "Soluble y de vaso"], [/azucar|sobre|edulcorante/, "Azúcar y sobres"], [/sirope/, "Siropes"], [/cafe|mocay|grano|molido/, "Café en grano y molido"]],
   "Aceites, vinagres y salsas": [[/vinagre/, "Vinagres"], [/aceite|oliva|girasol|freidora/, "Aceites"], [/mostaza|mayonesa|ketchup|kétchup|catsup/, "Mostaza, mayonesa y kétchup"]],
   "Leche y lácteos": [[/migas de azul|queso|mozzarella/, "@Charcutería y quesos|Quesos"], [/caffe|cafe |latte|capuccino|cappuccino/, "Batidos y cafés fríos"], [/slup|yogur|natilla|flan|postre|actimel/, "Yogures y postres"]],
   "Menaje y cristalería": [
@@ -85,34 +85,71 @@ const NOMBRE_SUBS = {
     [/gorro|guante|toallita|mascarilla/, "@Desechables y envases|Higiénico"],
     [/blonda|tarrina|bisagra|kraft|desechable|aluminio|bandeja carton|cartulina|\bcarton\b/, "@Desechables y envases|Tarrinas y bandejas"],
     [/^copa\b|\bcopa /, "Copas"],
+    [/portabobina|portarrollo|toallero|secamanos|^dosificador|dispensador bobinas/, "Dispensadores y soportes"],
+    [/pelapatatas|descorazonador|aplastafilete|abre ostras|racionador|arana|espolvoreador|chaira|^paleta|montador|flanero|espatula|rasqueta|tenacilla/, "Utensilios de cocina"],
+    [/^(?!.*tapa).*\bplato\b/, "Vajilla"],
     [/rustidera|asador|cazuelit|lechera|sarten|cacerola|\bolla\b|ollas|\bcazo\b|paellera|perol|cazuela|marmita|\bwok\b|vaporera|puchero|cacillo/, "Ollas y sartenes"],
     [/molde|manga pastel|rodillo|cortapastas|boquilla|reposter/, "Repostería y moldes"],
-    [/servillet|cenicero|salero|palillero|queser|campana|portahelado|frasca|portabobina|portarrollo|toallero|secamanos|camarero|cocktel|coctel|abridor|sacacorchos|cubitera|hielo|jarra|exprimidor|dosificador|pulverizador|botella|posavasos|termo|panera/, "Bar y camarero"],
+    [/servillet|cenicero|salero|palillero|queser|campana|portahelado|frasca|camarero|cocktel|coctel|abridor|sacacorchos|cubitera|hielo|jarra|exprimidor|dosificador|pulverizador|botella|posavasos|termo|panera/, "Bar y camarero"],
     [/cuenco|rabanera|lavafrutas|fuente|bandeja|plato|sopera|\bbol\b|bowl|ensaladera|cubeta|hermetic|gastronorm|recipiente|contenedor|barreno|cesta/, "Fuentes, bandejas y cubetas"],
     [/cucharon|espumadera|pinza|\bpala\b|batidor|colador|rallador|embudo|tijera|abrelatas|tabla|mortero|pelador|cortador|espatula|mandolina|cucharilla/, "Utensilios de cocina"],
   ],
   "Desechables y envases": [
     [/film|rollo alum|bolsa|saco|papel (vegetal|encerado|parafinado|horno|antigrasa)/, "Bolsas, film y aluminio"],
     [/higienico|secamanos|toallita|guante|gorro|mascarilla/, "Higiénico"],
-    [/cubierto/, "Vasos y platos desechables"],
-    [/mantel|servilleta|salvamantel|bobina|rollo|papel cocina/, "Manteles y servilletas"],
+    [/cubierto|tenedor|cuchara|cuchillo/, "Cubiertos desechables"],
+    [/mantel|servillet|salvamantel|bobina|rollo|papel cocina|blonda/, "Manteles y servilletas"],
     [/\bcana|paja|pajita|palillo|pincho|brocheta|palo |agitador|removedor|paletina|lazo/, "Cañas y palillos"],
-    [/vaso|plato|taza|cubierto|tenedor|cuchara|cuchillo|bowl|copa/, "Vasos y platos desechables"],
+    [/vaso|plato|taza|bowl|copa/, "Vasos y platos desechables"],
     [/tarrina|barqueta|bandeja|blonda|envase|\benv\b|alumi|caja|tapa|contenedor|hermetic/, "Tarrinas y bandejas"],
+  ],
+  "Limpieza": [
+    [/bolsa (de )?basura/, "Bolsas de basura"],
+    [/cubo|contenedor|barreno|escurridor|prensa|fregona|mopa|escoba|escobilla|cepillo|recogedor|\bpalo\b|mojador|recambio/, "Fregonas, escobas y cubos"],
+    [/bayeta|estropajo|pano|posavajillas|trapo|roll drap/, "Bayetas, paños y estropajos"],
+    [/ambientador|insectic|cucarach|trampa|odofresh|odor free/, "Ambientadores e insecticidas"],
+    [/^sobre |sobre (gel|champu|monodosis)|champu|jabon (de )?manos|gel (de )?manos/, "Jabones y manos"],
   ],
   "Otros productos": [[/cuchillo|cuchilla/, "@Menaje y cristalería|Cuchillería"]],
   "Refrescos y zumos": [[/zumo|nectar|smoothie/, "Zumos y néctares"], [/gaseosa|tinto de verano/, "Gaseosa y tinto de verano"], [/\bbio\b/, "Bebidas bio"]],
 };
+// Reglas por nombre que mandan sobre la subcategoría de la RUTA (la familia de a3ERP mete cosas distintas en la misma subfamilia). Se miran dentro de la categoría ya elegida.
+const FUERZA = {
+  "Vinos": [[/estuche|bolsa papel|porra|\blote\b|cesta|pack regalo|\bbaul\b/, "Estuches y lotes"], [/pedro ximenez|moscatel|oloroso|amontillado|jerez|vermut|dulce(?! .*verdejo)/, "Otros vinos"]],
+  "Café e infusiones": [[/^(?!.*(desc|capsula|dolce gusto|nespresso|\btaza|platillo)).*(leche condensada|condensada|lechera|choco)/, "Otros de café"], [/^(?!.*(desc|capsula|dolce gusto|nespresso|\btaza|platillo)).*(soluble|\bvaso (capp?uc|caf|ame|lat)|capp?uccino|latte)/, "Soluble y de vaso"]],
+  "Congelados y preparados": [[/empanadilla|panini|bocapizza|hojaldre|\bmixta\b|pizza/, "Salados"]],
+  "Charcutería y quesos": [[/jamon asado/, "Cocidos y fiambres"]],
+  "Menaje y cristalería": [
+    [/plato (carton|hoja de palma)/, "@Desechables y envases|Vasos y platos desechables"],
+    [/^(fuente\b|bandeja\b(?!.*(camarero|carton)))/, "Fuentes, bandejas y cubetas"],
+    [/^(?!.*(mesa|chuletero|postre|lunch)).*(jamonero|filetero|pan dentado|cuchillo queso)/, "Cuchillería"],
+    [/^(espatula|rasqueta|tenacilla|mandolina|blister)/, "Utensilios de cocina"],
+  ],
+  "Limpieza": [[/^dosificador/, "@Menaje y cristalería|Dispensadores y soportes"]],
+};
 // Reglas que MANDAN sobre la familia (casos concretos)
 const PRIMERO = [
-  [/twinings|infusion|manzanilla|poleo/, "Café e infusiones", "Infusiones y té"],
-  [/delantal|trapo|bayeta|estropajo/, "Limpieza", "Limpieza y químicos"],
+  [/^(?!.*\btaza).*(twinings|infusion|manzanilla|poleo)/, "Café e infusiones", "Infusiones y té"],
+  [/^(cazo|cacerola)\b/, "Menaje y cristalería", "Ollas y sartenes"],
+  [/^sifon|carga sifon/, "Menaje y cristalería", "Cocina y complementos"],
+  [/delantal/, "Desechables y envases", "Higiénico"],
+  [/trapo|bayeta|estropajo/, "Limpieza", "Bayetas, paños y estropajos"],
+  [/bolsa (de )?basura/, "Limpieza", "Bolsas de basura"],
+  [/bolsa (antigrasa|papel|kraft)|papel antigra/, "Desechables y envases", "Bolsas, film y aluminio"],
+  [/guante horno|^cuchara madera/, "Menaje y cristalería", "Utensilios de cocina"],
+  [/guante|mascarilla/, "Desechables y envases", "Higiénico"],
+  [/(plato|bowl) cana azuc/, "Desechables y envases", "Vasos y platos desechables"],
+  [/^blonda/, "Desechables y envases", "Manteles y servilletas"],
+  [/helios picos/, "Desayuno y dulces", "Mermeladas y miel"],
+  [/chocolate a la taza/, "Leche y lácteos", "Batidos y cafés fríos"],
+  [/pasta sandw/, "Aceites, vinagres y salsas", "Tomate y salsas"],
+  [/prima sal |\bsal \d+ ?(gr?|kg)\b/, "Despensa y snacks", "Especias y sal"],
   [/^(?!.*(jarra|dosific|bomba|dispens)).*\bsirope\b/, "Café e infusiones", "Siropes"],
   [/corned beef/, "Conservas y legumbres", "Carne en conserva"],
   // Café que ya viene LISTO PARA BEBER (lata, botella, brik): va con los cafés fríos aunque a3ERP lo meta en la familia del café. Lo de hacer (grano, molido, cápsulas, soluble, sobres) y los accesorios se quedan donde estaban.
-  [/^(?!.*(grano|molido|capsula|monodosis|soluble|sobre|polvo|filtro|taza|vaso|tazon|sirope|galleta|cacao|colacao|dolce gusto|nespresso|descafeinado|descaf|maquina|molinillo|cafetera|paletina|azucar)).*(listo para (beber|tomar)|cold ?brew|iced (coffee|latte)|cafe (frio|helado)|bebida (de |con )?cafe|starbucks|frappe|frappuccino|xpress|caffe? ?latte|\blatte\b|macchiato|capuccino|cappuccino)/, "Leche y lácteos", "Batidos y cafés fríos"],
+  [/^(?!.*(grano|molido|capsula|monodosis|soluble|sobre|polvo|filtro|taza|vaso|tazon|sirope|galleta|cacao|colacao|dolce gusto|nespresso|descafeinado|descaf|maquina|molinillo|cafetera|paletina|azucar)).*(listo para (beber|tomar)|cold ?brew|iced (coffee|latte)|cafe (frio|helado)|bebida (de |con )?cafe|starbucks|frappe|frappuccino|\bxpress|caffe? ?latte|\blatte\b|macchiato|capuccino|cappuccino)/, "Leche y lácteos", "Batidos y cafés fríos"],
   [/^(?!.*(grano|molido|capsula|monodosis|soluble|sobre|polvo|filtro|taza|vaso|tazon|sirope|galleta|cacao|colacao|dolce gusto|nespresso|descafeinado|descaf|maquina|molinillo|cafetera|paletina|azucar)).*\b(cafe|coffee|expreso|espresso)\b.*(\blata\b|botella|\bbrik\b|\bpet\b|\b\d+([.,]\d+)? ?(cl|ml)\b)/, "Leche y lácteos", "Batidos y cafés fríos"],
-  [/^(?!.*(patata|snack|pringles|ganchito)).*(ketchup|kétchup|catsup|mayonesa|mostaza|alioli)/, "Aceites, vinagres y salsas", "Mostaza, mayonesa y kétchup"],
+  [/^(?!.*(patata|snack|pringles|ganchito)).*(ketchup|kétchup|catsup|mayonesa|mostaza|ali ?oli)/, "Aceites, vinagres y salsas", "Mostaza, mayonesa y kétchup"],
   [/cracker/, "Desayuno y dulces", "Galletas"],
   [/^sal( |$)|\bsal (fina|gorda|yodada|marina)/, "Despensa y snacks", "Especias y sal"],
   [/crema (de )?cacao|crema de untar/, "Desayuno y dulces", "Mermeladas y miel"],
@@ -138,6 +175,7 @@ export function destino(p) {
   let cat, sub, subViejo = null, respaldo = null;
   if (r) { cat = r[0]; sub = r[1]; respaldo = r[2] ?? null; }
   else { const k = categorizar(p); cat = VIEJO_A_NUEVO[k.catNombre] ?? "Otros productos"; sub = null; if (T(cat)?.subs.includes(k.subNombre)) subViejo = k.subNombre; }
+  for (const [re, s2] of FUERZA[cat] ?? []) if (re.test(nombre)) { sub = s2; break; }
   if (sub === null) sub = subPorNombre(cat, nombre) ?? subViejo ?? respaldo;
   if (typeof sub === "string" && sub.startsWith("@")) { const [c2, s2] = sub.slice(1).split("|"); cat = c2; sub = s2; }
   if (sub === null) sub = T(cat)?.defecto ?? "Otros";
