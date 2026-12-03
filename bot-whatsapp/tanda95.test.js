@@ -8,7 +8,7 @@ const leer = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8").replace
 const T0 = 1_800_000_000_000;
 
 test("direcciones: se normalizan y se rechaza lo que no es una IP", () => {
-  assert.equal(normalizaIp(" 8.8.8.8 "), "8.8.8.8"); assert.equal(normalizaIp("::ffff:8.8.4.4"), "8.8.4.4"); assert.equal(normalizaIp("2001:DB8::1"), "2001:db8::1");
+  assert.equal(normalizaIp(" 8.8.8.8 "), "8.8.8.8"); assert.equal(normalizaIp("::ffff:8.8.4.4"), "8.8.4.4"); assert.equal(normalizaIp("2001:DB8::1"), "2001:db8:0:0::", "una IPv6 se guarda como su bloque /64");
   for (const mala of ["", "abc", "999.1.1.1", "1.2.3", "1.2.3.4.5", "08.1.1.1", "a;b", "1.1.1.1 ; rm", "::::", "x".repeat(60), null, undefined]) assert.equal(normalizaIp(mala), null, String(mala));
 });
 test("bloquear: caduca solo, se puede quitar y no se duplica", () => {

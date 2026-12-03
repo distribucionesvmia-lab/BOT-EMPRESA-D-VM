@@ -140,7 +140,7 @@ const esLocal = (ip) => ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127
  * 10 min (y el doble, el cuádruple… si reincide, hasta 24 h). Lo estático (fotos, estilos) tiene su propio tope más alto.
  */
 export function crearEscudo({ porMinuto = 300, estaticoPorMinuto = 1500, banMin = 10, ahora = () => Date.now(), maxIps = 20000, almacen = null, permitidas = [] } = {}) {
-  const cuentas = new Map(), bloqueos = new Map(), castigos = new Map(), nunca = new Set(permitidas.map((x) => String(x).trim()).filter(Boolean));
+  const cuentas = new Map(), bloqueos = new Map(), castigos = new Map(), nunca = new Set(permitidas.map((x) => agrupaIp(String(x).trim())).filter(Boolean));
   // Robots de rutas de ataque: 1.ª vez 24 h, 2.ª 30 días, 3.ª y siguientes 1 año (una dirección compartida podría ser de un cliente de verdad, por eso no es «para siempre»).
   const ESCALA_ESCANER = [24 * 3600e3, 30 * 86400e3, 365 * 86400e3], largos = new Map();
   const guardaLargos = () => { if (!almacen) return; try { const t = ahora(); for (const [k, v] of largos) if (t > v.hasta) largos.delete(k); almacen.guardar(JSON.stringify([...largos].slice(-5000))); } catch {} };
@@ -154,12 +154,11 @@ export function crearEscudo({ porMinuto = 300, estaticoPorMinuto = 1500, banMin 
   };
   return {
     revisa(ip, ruta = "") {
-      if (esLocal(ip)) return null;
+      if (esLocal(ip) || nunca.has(ip)) return null; // la propia máquina y las de ESCUDO_NUNCA_BLOQUEAR no se bloquean nunca (ni por inundación ni por buscar rutas)
       const t = ahora();
       const b = bloqueos.get(ip);
       if (b) { if (t < b.hasta) return { motivo: b.motivo, espera: Math.ceil((b.hasta - t) / 1000) }; bloqueos.delete(ip); }
       if (RUTA_DE_ESCANER.test(ruta)) {
-        if (nunca.has(ip)) return null;
         const veces = (castigos.get(ip) ?? 0) + 1, dur = ESCALA_ESCANER[Math.min(veces, ESCALA_ESCANER.length) - 1];
         castigos.set(ip, veces); if (castigos.size > maxIps) castigos.clear();
         bloqueos.set(ip, { hasta: t + dur, motivo: "busca-rutas-de-ataque" }); largos.set(ip, { hasta: t + dur, veces }); guardaLargos();

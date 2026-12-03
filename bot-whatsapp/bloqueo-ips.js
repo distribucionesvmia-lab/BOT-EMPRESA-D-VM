@@ -1,7 +1,7 @@
 // Bloqueo MANUAL de direcciones: lo pide la oficina (panel o conexión con Claude) cuando ve un ataque. Se guarda en la tabla `ajustes` de la base de cuentas,
 // que comparten la aplicación de los clientes y el panel (son dos programas distintos), y la aplicación de los clientes lo consulta en cada petición.
 // Nunca se bloquea la propia máquina, la red de la oficina ni Tailscale; todo bloqueo caduca (1 hora a 7 días) y se puede quitar.
-import { esRedPrivada } from "./seguridad.js";
+import { esRedPrivada, agrupaIp } from "./seguridad.js";
 
 const CLAVE = "ips_bloqueadas_manual", MAX = 200, HORAS_MAX = 24 * 7;
 const memo = new WeakMap(); // por base de datos: se lee como mucho cada 3 segundos
@@ -12,7 +12,8 @@ export function normalizaIp(v) {
   let s = String(v ?? "").trim().toLowerCase().replace(/^::ffff:/, "");
   const m = IPV4.exec(s);
   if (m) return m.slice(1).every((x) => Number(x) <= 255 && String(Number(x)) === x) ? s : null;
-  return s.includes(":") && IPV6.test(s) && (s.match(/::/g) ?? []).length <= 1 ? s : null;
+  // Una dirección IPv6 de internet se bloquea (y se desbloquea) como BLOQUE /64, igual que la mira el resto del programa (`agrupaIp`): si no, bastaría cambiar de dirección dentro del bloque
+  return s.includes(":") && IPV6.test(s) && (s.match(/::/g) ?? []).length <= 1 ? agrupaIp(s) : null;
 }
 function leer(accounts, ahora = Date.now(), fresco = false) {
   const c = memo.get(accounts);

@@ -69,3 +69,21 @@ test("IPv6: los límites por dirección valen para todo el bloque /64 (si no, ba
   assert.equal(ipDe({ headers: { "x-forwarded-for": "1.1.1.1, 2a00:1450:4001:81d:aaaa:bbbb:cccc:dddd" }, socket: { remoteAddress: "127.0.0.1" } }, true), "2a00:1450:4001:81d::");
   assert.equal(ipDe({ headers: {}, socket: { remoteAddress: "2a00:1450:4001:81d:1:2:3:4" } }, false), "2a00:1450:4001:81d::");
 });
+
+import { openAccountsDb } from "./cuentas-db.js";
+import { bloquearIp, ipBloqueada, desbloquearIp, normalizaIp } from "./bloqueo-ips.js";
+import { crearEscudo } from "./seguridad.js";
+test("IPv6: bloquear UNA dirección a mano bloquea todo su bloque /64 (y desbloquear lo quita); la lista de «nunca bloquear» también vale por bloque", () => {
+  const cuentas = openAccountsDb(":memory:");
+  const b = bloquearIp(cuentas, "2a00:1450:4001:81d:1:2:3:4", 2, "prueba");
+  assert.equal(b.ip, "2a00:1450:4001:81d::");
+  assert.ok(ipBloqueada(cuentas, agrupaIp("2a00:1450:4001:81d:ffff:eeee:dddd:cccc")), "otra dirección del mismo bloque");
+  assert.ok(!ipBloqueada(cuentas, agrupaIp("2a00:1450:4001:81e::1")), "otro bloque, no");
+  desbloquearIp(cuentas, "2a00:1450:4001:81d:9:9:9:9");
+  assert.ok(!ipBloqueada(cuentas, agrupaIp("2a00:1450:4001:81d:1:2:3:4")));
+  assert.equal(normalizaIp("203.0.113.4"), "203.0.113.4");
+  assert.throws(() => bloquearIp(cuentas, "2a00:1450:4001:81d::5", 2, "x", { nunca: ["2a00:1450:4001:81d:aaaa::1"] }), /nunca se bloquean/);
+  const escudo = crearEscudo({ permitidas: ["2a00:1450:4001:81d:aaaa::1"] });
+  for (let i = 0; i < 400; i++) escudo.revisa(agrupaIp(`2a00:1450:4001:81d:${i}::1`), "/api/x");
+  assert.equal(escudo.revisa(agrupaIp("2a00:1450:4001:81d:7::1"), "/api/x"), null, "bloque en la lista de «nunca bloquear»");
+});
