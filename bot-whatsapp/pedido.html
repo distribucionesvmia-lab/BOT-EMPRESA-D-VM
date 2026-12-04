@@ -2321,7 +2321,7 @@ function renderList() {
       if (c.count > 30) { // categorías grandes: ordenar y filtrar por marca
         const ct = document.createElement("div"); ct.className = "cab-ord";
         const sel = (etq, opts, val, fn) => { const l = document.createElement("label"); l.textContent = etq; const s = document.createElement("select"); for (const [k, t] of opts) { const o = document.createElement("option"); o.value = k; o.textContent = t; if (k === val) o.selected = true; s.appendChild(o); } s.onchange = () => fn(s.value); l.appendChild(s); ct.appendChild(l); };
-        sel("Ordenar", [["hab", "Orden habitual (a3ERP)"], ["nombre", "Nombre (A–Z)"], ["pa", "Precio: de menor a mayor"], ["pd", "Precio: de mayor a menor"]], ordenCat, v => { ordenCat = v; limite = 150; $("list").scrollTop = 0; renderList(); });
+        sel("Ordenar", [["hab", "Por familia, precio de mayor a menor"], ["a3", "Orden de a3ERP"], ["nombre", "Nombre (A–Z)"], ["pa", "Precio: de menor a mayor"], ["pd", "Precio: de mayor a menor"]], ordenCat, v => { ordenCat = v; limite = 150; $("list").scrollTop = 0; renderList(); });
         if (marcasCat.length > 1) sel("Marca", [["", "Todas"], ...marcasCat.map(m => [m, m])], marcaCat, v => { marcaCat = v; limite = 150; $("list").scrollTop = 0; renderList(); });
         w.ordenar = ct; // va justo debajo de la barra fija, pero NO fija: se va al bajar
       }
@@ -2370,6 +2370,11 @@ function renderList() {
   if (tab === "hab" && !q) items = items.slice().sort((a, b) => compararFamilias(a.fam, b.fam) || compararCodigos(a.id, b.id));
   else if (arbol && ordenCat === "nombre") items = items.slice().sort(cmpNombre);
   else if (arbol && (ordenCat === "pa" || ordenCat === "pd")) items = items.slice().sort((a, b) => (ordenCat === "pa" ? 1 : -1) * (precioUd(a) - precioUd(b)) || cmpNombre(a, b));
+  else if (arbol && ordenCat === "hab") { // POR DEFECTO (decisión de la empresa, 4/12/2026): dentro de cada subcategoría, de MAYOR a MENOR precio (el de la unidad que paga el cliente); a igual precio, orden de a3ERP y nombre
+    const catArbol = data.tree.find(x => x.id === nav.cat), rangoSub = new Map(((catArbol && catArbol.subs) || []).map((s, i) => [s.id, i]));
+    const rs = p => rangoSub.has(p.sub) ? rangoSub.get(p.sub) : 9999;
+    items = items.slice().sort((x, y) => rs(x) - rs(y) || precioUd(y) - precioUd(x) || porFamilia(x, y) || cmpNombre(x, y));
+  }
   else if (arbol) { // ORDEN FIJO dentro de cada sección: subcategoría (como en el árbol), código de familia/subfamilia de a3ERP, código de artículo y, si no hay código de familia, el nombre. Lo que ya compra NO sube arriba (eso está en «Lo habitual» y en la etiqueta «Lo compras»)
     const catArbol = data.tree.find(x => x.id === nav.cat), rangoSub = new Map(((catArbol && catArbol.subs) || []).map((s, i) => [s.id, i]));
     const rs = p => rangoSub.has(p.sub) ? rangoSub.get(p.sub) : 9999;
@@ -2382,7 +2387,7 @@ function renderList() {
   if (tab === "hab" && !q && items.length) { const nota = document.createElement("div"); nota.className = "cuenta-lista"; nota.textContent = "Lo que has pedido al menos una vez en los últimos 6 meses"; list.appendChild(nota); }
   if (items.length > limite) { const info = document.createElement("div"); info.className = "cuenta-lista"; info.setAttribute("role", "status"); info.textContent = `Mostrando ${limite} de ${items.length}`; list.appendChild(info); }
   const conGrupos = false; // ya no se separa «lo que sueles pedir» arriba: el orden de la sección es fijo
-  const subsVarias = arbol && ordenCat === "hab" && nav.sub === "*" && new Set(items.map(p => p.sub)).size > 1; let subPrev = null; // título por subcategoría cuando se ve toda la categoría
+  const subsVarias = arbol && (ordenCat === "hab" || ordenCat === "a3") && nav.sub === "*" && new Set(items.map(p => p.sub)).size > 1; let subPrev = null; // título por subcategoría cuando se ve toda la categoría
   let grupo = null, famPrev = null, grupoTop = null;
   items.slice(0, limite).forEach(p => {
     if (conGrupos && (p.count > 0 ? "hab" : "resto") !== grupo) { grupo = p.count > 0 ? "hab" : "resto"; const t = document.createElement("h3"); t.className = "grp-tit"; t.textContent = grupo === "hab" ? "Lo que sueles pedir" : "Todo lo demás"; list.appendChild(t); }
