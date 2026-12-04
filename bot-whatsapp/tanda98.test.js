@@ -23,3 +23,10 @@ test("ORDEN POR DEFECTO: simulación con la misma comparación", () => {
   const o = items.slice().sort((x, y) => rs(x) - rs(y) || precioUd(y) - precioUd(x) || cmpNombre(x, y)).map(p => p.id);
   assert.deepEqual(o, ["3", "2", "5", "4", "1"]);
 });
+
+test("ORDEN POR DEFECTO: es por precio de UNA unidad (precioUd), nunca por el de la caja", () => {
+  assert.match(ped, /const precioUd = p => Number\(p\.price\) \* \(1 - \(Number\(p\.discount\) \|\| 0\) \/ 100\);/);
+  const bloque = ped.split('else if (arbol && ordenCat === "hab")')[1].split("\n  }\n")[0];
+  assert.match(bloque, /precioUd\(y\) - precioUd\(x\)/);
+  assert.doesNotMatch(bloque, /precioCaja/);
+});
