@@ -7,6 +7,9 @@ set LOG=C:\vm\logs\actualizar.log
 set ULTIMA=C:\vm\logs\actualizar.ultima
 set MALA=C:\vm\logs\actualizar.mala
 if not exist C:\vm\logs mkdir C:\vm\logs
+rem Vigilante: si el programa no responde (se paro, Windows lo cerro...), se vuelve a arrancar. Si ya esta en marcha, no hace nada.
+curl.exe -s -m 4 http://localhost:3000/health >nul 2>&1 || (echo %date% %time% - La aplicacion de clientes no respondia: se vuelve a arrancar >> %LOG% & schtasks /Run /TN "VM Cliente" >> %LOG% 2>&1)
+curl.exe -s -m 4 http://localhost:3001/health >nul 2>&1 || (echo %date% %time% - La aplicacion de la empresa no respondia: se vuelve a arrancar >> %LOG% & schtasks /Run /TN "VM Empresa" >> %LOG% 2>&1)
 for /f %%i in ('git rev-parse HEAD') do set ANTES=%%i
 git fetch origin claude/eager-hamilton-gknalq >nul 2>&1
 if errorlevel 1 (

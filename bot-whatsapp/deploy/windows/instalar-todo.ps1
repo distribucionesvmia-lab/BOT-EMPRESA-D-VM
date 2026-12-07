@@ -36,6 +36,7 @@ if (Test-Path "C:\vm\inicial") {
 # Arranque automatico al encender el ordenador
 schtasks /Create /TN "VM Cliente" /TR "$aqui\iniciar-cliente.bat" /SC ONSTART /RU SYSTEM /RL HIGHEST /F | Out-Null
 schtasks /Create /TN "VM Empresa" /TR "$aqui\iniciar-empresa.bat" /SC ONSTART /RU SYSTEM /RL HIGHEST /F | Out-Null
+& "$aqui\arreglar-tareas.bat" | Out-Null  # sin limite de 72 h, con bateria y con reintento si se cae
 schtasks /End /TN "VM Cliente" 2>$null | Out-Null; schtasks /End /TN "VM Empresa" 2>$null | Out-Null
 Start-Sleep -Seconds 2
 schtasks /Run /TN "VM Cliente" | Out-Null; schtasks /Run /TN "VM Empresa" | Out-Null
