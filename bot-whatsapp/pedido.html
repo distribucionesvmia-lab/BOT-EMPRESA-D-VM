@@ -1135,7 +1135,7 @@
   .sk { border-radius:var(--r-img); background-color:var(--fill); background:linear-gradient(90deg, var(--fill) 25%, color-mix(in srgb, var(--fill) 55%, var(--surface)) 50%, var(--fill) 75%); background-size:200% 100%; animation:sk-brillo 1.4s linear infinite; }
   @media (prefers-reduced-motion: reduce) { .sk { animation:none; } }
 
-  #list { view-transition-name:lista; }
+  html.vt-lista #list { view-transition-name:lista; } /* el nombre solo mientras dura la transición: fijo siempre obligaba al móvil a mantener la lista en una capa aparte mientras se hacía scroll */
   html.vt-lista::view-transition-old(root), html.vt-lista::view-transition-new(root) { animation:none; }
   ::view-transition-old(lista) { animation:150ms ease both vt-sale; }
   ::view-transition-new(lista) { animation:250ms cubic-bezier(.2,.8,.2,1) both vt-entra; }
@@ -2019,10 +2019,19 @@ let nav = { cat: null, sub: null }; // sub: null = elegir subcategoría; "*" = t
   lista.addEventListener("scroll", () => { if (!esperando) { esperando = true; requestAnimationFrame(revisa); } }, { passive: true });
 })();
 // Cambios de vista dentro del catálogo (pestaña, categoría): la lista se funde con un pequeño deslizamiento (si el navegador lo permite)
+// Mientras una transición está en marcha la pantalla enseña una «foto» congelada y no responde: por eso nunca se lanza una encima de otra (los toques rápidos
+// cambian la vista al instante) y hay un seguro que la suelta aunque el navegador no la termine. Los avisos de «transición omitida» se absorben (no son errores).
+let vtActiva = null;
 function conTransicion(fn) {
-  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+  if (!document.startViewTransition || vtActiva || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
   const h = document.documentElement; h.classList.add("vt-lista");
-  try { const t = document.startViewTransition(fn); t.finished.finally(() => h.classList.remove("vt-lista")); } catch { h.classList.remove("vt-lista"); fn(); }
+  let t, seguro = 0;
+  const suelta = () => { clearTimeout(seguro); if (vtActiva === t) vtActiva = null; h.classList.remove("vt-lista"); };
+  try { t = vtActiva = document.startViewTransition(fn); } catch { vtActiva = null; h.classList.remove("vt-lista"); return fn(); }
+  const omitida = () => {}; // «transición omitida» no es un error: la vista ya cambió
+  t.ready.catch(omitida); t.updateCallbackDone.catch(omitida);
+  t.finished.catch(omitida).then(suelta);
+  seguro = setTimeout(suelta, 900);
 }
 const irA = (cat, sub) => conTransicion(() => { if (cat !== nav.cat) { ordenCat = "hab"; marcaCat = ""; } animarLista = true; limite = 150; nav = { cat, sub: cat && cat !== FAVS && sub === null ? ((((data.tree || []).find(x => x.id === cat) || {}).subs || []).length > 1 ? null : "*") : cat && sub === null ? "*" : sub }; $("list").scrollTop = 0; renderList(); }); // entrar en una categoría enseña ya sus productos (las subcategorías son chips arriba)
 // Foto representativa de una sección: un producto suyo con foto (se prefiere el más típico de la sección); sin foto, una letra de color

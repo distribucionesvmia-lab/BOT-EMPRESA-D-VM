@@ -29,3 +29,13 @@ test("actualizar-auto.bat vigila los dos puertos y arranca lo que no responde", 
   // el vigilante va antes de mirar la version, para que actue aunque no haya nada que actualizar
   assert.ok(b.indexOf("localhost:3000/health") < b.indexOf("git rev-parse HEAD"));
 });
+
+test("transiciones del catálogo: nunca una encima de otra, sin errores sueltos y sin nombre fijo en la lista", () => {
+  const p = fs.readFileSync(new URL("./pedido.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(p, /html\.vt-lista #list \{ view-transition-name:lista;/);
+  assert.ok(!/\n\s*#list \{ view-transition-name:lista; \}/.test(p), "el nombre de la transición no debe ir fijo en #list");
+  const f = p.slice(p.indexOf("let vtActiva = null;"), p.indexOf("const irA ="));
+  assert.match(f, /if \(!document\.startViewTransition \|\| vtActiva/);
+  assert.match(f, /t\.finished\.catch\(omitida\)\.then\(suelta\)/);
+  assert.match(f, /setTimeout\(suelta, 900\)/);
+});
