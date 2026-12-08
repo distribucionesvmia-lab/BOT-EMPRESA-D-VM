@@ -39,3 +39,12 @@ test("transiciones del catálogo: nunca una encima de otra, sin errores sueltos 
   assert.match(f, /t\.finished\.catch\(omitida\)\.then\(suelta\)/);
   assert.match(f, /setTimeout\(suelta, 900\)/);
 });
+
+test("service worker: no dice «Sin conexión» al primer fallo y la página de aviso se reintenta sola", () => {
+  const sw = fs.readFileSync(new URL("./pwa/sw.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(sw, /for \(let i = 0; i < 3; i\+\+\)/);
+  assert.match(sw, /e\.respondWith\(conReintentos\(req\)\.catch\(sinConexion\)\)/);
+  assert.match(sw, /conReintentos\(req\)\.then\(\(r\) => \{ if \(r\.ok && !r\.redirected\)/);
+  assert.match(sw, /setInterval\(function\(\)\{if\(\+\+t<200\)prueba\(\)\},3000\)/);
+  assert.match(sw, /fetch\("\/health"/);
+});
