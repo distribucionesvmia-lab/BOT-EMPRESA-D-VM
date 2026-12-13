@@ -63,7 +63,9 @@ ${t ? `<tr><td style="padding:8px 24px 18px"><table role="presentation" width="1
 ${adjunto ? caja("PDF adjunto", "Te adjuntamos el PDF de tu pedido.") : ""}${pe.ok && pe.texto ? caja("Cambios", h(pe.texto) + ". Puedes hacerlo desde «Mi cuenta» en la aplicación.") : ""}${o.review ? caja("Revisión", "Revisaremos tu pedido antes de prepararlo y te llamaremos si hace falta.") : ""}
 <tr><td style="padding:6px 24px 22px;font-size:12px;line-height:1.5;color:#6e6e73;border-top:1px solid #ececf0">Este correo es solo informativo: no es una factura.<br>${telefono ? `Si algo no es correcto, llámanos al <b>${h(telefono)}</b>.` : "Si algo no es correcto, contacta con nosotros."}<br>Si no quieres recibir este correo, puedes quitarlo en la aplicación: «Mi cuenta» → «Correo».<br><br><b>${h(negocio)}</b></td></tr>
 </table></td></tr></table></body></html>`;
-  return { subject: modificado ? `Pedido modificado ${o.ref} · ${negocio}` : `Hemos recibido tu pedido ${o.ref} · ${negocio}`, text, html };
+  // Asunto: empieza por el nombre del cliente («Bar Fulanito Pedido realizado VM-… · Distribuciones…»); sin saltos de línea para que nadie cuele cabeceras
+  const quien = String(nombre ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return { subject: `${quien ? quien + " " : ""}${modificado ? "Pedido modificado" : "Pedido realizado"} ${o.ref} · ${negocio}`, text, html };
 }
 
 /**

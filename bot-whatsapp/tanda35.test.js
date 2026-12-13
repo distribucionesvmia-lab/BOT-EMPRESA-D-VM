@@ -24,7 +24,7 @@ test("DESTINO: su correo de la cuenta, si no el de a3ERP, nunca uno inválido; s
 
 test("CONTENIDO: resumen del pedido para el cliente, informativo, SIN códigos de cliente ni de artículo", () => {
   const m = correoPedido(pedido(), { nombre: "BAR PRUEBA", telefono: "983 000 000", ahora: "2026-11-16T08:00:00.000Z" });
-  assert.match(m.subject, /Hemos recibido tu pedido VM-2026-000123/); assert.match(m.text, /2 cajas \(12 uds\) · AGUA 1,5 L/); assert.match(m.text, /3 uds · CAFÉ 1 KG/);
+  assert.match(m.subject, /Pedido realizado VM-2026-000123/); assert.equal(correoPedido(pedido(), { nombre: "Bar Fulanito" }).subject.startsWith("Bar Fulanito Pedido realizado VM-2026-000123"), true); assert.doesNotMatch(correoPedido(pedido(), { nombre: "X\r\nBcc: a@b.es" }).subject, /[\r\n]/); assert.match(m.text, /2 cajas \(12 uds\) · AGUA 1,5 L/); assert.match(m.text, /3 uds · CAFÉ 1 KG/);
   assert.match(m.text, /Total con IVA: 36,30 €/); assert.match(m.text, /Calle Uno 1/); assert.match(m.text, /Llamar antes/); assert.match(m.text, /983 000 000/);
   assert.match(m.text, /solo informativo: no es una factura/); assert.match(m.text, /«Mi cuenta» → «Correo»/); assert.doesNotMatch(m.text, /modificarlo/);
   for (const prohibido of ["7001", "ART-9988", "ART-1"]) assert.ok(!m.text.includes(prohibido) && !m.subject.includes(prohibido), "no debe salir " + prohibido);
