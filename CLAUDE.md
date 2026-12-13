@@ -898,3 +898,4 @@ Un solo contenedor centrado (`--ancho`: 720 px en tablet, 1240 px en ordenador) 
 
 ## Asunto del correo de pedido con el nombre del cliente (13/12/2026, a petición de la empresa)
 - El asunto del correo al cliente empieza por **su nombre**: «Bar Fulanito Pedido realizado VM-… · Distribuciones Valentín Martín» (al modificar: «… Pedido modificado VM-…»). Sin nombre, empieza por «Pedido realizado». El nombre se limpia de saltos de línea (no se pueden colar cabeceras) y se corta a 60 letras (`correoPedido`, `correo-cliente.js`). Solo cambia el asunto; el cuerpo es el de siempre. Prueba: `tanda35.test.js`.
+- **Aviso interno a la oficina** (`notificaciones.js`, `orderMail`; va a `MAIL_TO`): el asunto también empieza por el nombre del cliente, en mayúsculas: «BAR FULANITO - PEDIDO REALIZADO» (antes «PEDIDO REALIZADO - BAR FULANITO»). Prueba: `mailer.test.js`.

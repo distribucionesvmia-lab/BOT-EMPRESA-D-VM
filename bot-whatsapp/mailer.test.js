@@ -103,7 +103,7 @@ test("correo del pedido: «PEDIDO REALIZADO», nombre comercial del cliente, dí
   const db = openDb(":memory:");
   const { order } = db.createOrder(pedido());
   const { subject, text } = orderMail(order);
-  assert.equal(subject, "PEDIDO REALIZADO - BAR EL EJEMPLO");
+  assert.equal(subject, "BAR EL EJEMPLO - PEDIDO REALIZADO");
   assert.match(text, /^PEDIDO REALIZADO\n/);
   assert.match(text, /Nombre comercial del cliente: BAR EL EJEMPLO/);
   assert.match(text, /Código de cliente: 9001/);
@@ -116,7 +116,7 @@ test("correo del pedido: «PEDIDO REALIZADO», nombre comercial del cliente, dí
   // sin día de entrega ni nombre
   const o2 = db.createOrder(pedido({ delivery: null, name: "", customerId: null })).order;
   assert.match(orderMail(o2).text, /Entrega: sin día indicado/);
-  assert.equal(orderMail(o2).subject, "PEDIDO REALIZADO - CLIENTE SIN NOMBRE");
+  assert.equal(orderMail(o2).subject, "CLIENTE SIN NOMBRE - PEDIDO REALIZADO");
   assert.match(orderMail(o2).text, /cliente nuevo, sin código/);
 });
 
@@ -137,7 +137,7 @@ test("notificador: envía el aviso de un pedido nuevo una sola vez y reintenta s
   t += 10 * 60_000; // pasan 10 minutos: la reserva caducó
   await n.reintentar();
   assert.equal(enviados.length, 1);
-  assert.equal(enviados[0].subject, "PEDIDO REALIZADO - BAR EL EJEMPLO");
+  assert.equal(enviados[0].subject, "BAR EL EJEMPLO - PEDIDO REALIZADO");
   assert.deepEqual(enviados[0].to, ["oficina@vm.es"]);
   assert.equal(db.pendingNotifications().length, 0);
   await n.reintentar();

@@ -1,4 +1,4 @@
-// Aviso por correo de cada pedido nuevo: asunto «PEDIDO REALIZADO - NOMBRE COMERCIAL DEL CLIENTE» y los datos del pedido.
+// Aviso por correo de cada pedido nuevo: asunto «NOMBRE COMERCIAL DEL CLIENTE - PEDIDO REALIZADO» y los datos del pedido.
 // Nunca bloquea ni hace fallar el pedido: si el correo no sale (servidor caído, contraseña mal…), el pedido queda sin marcar como avisado
 // y se reintenta cada pocos minutos durante una semana. Varios procesos pueden compartir la base: cada pedido se «reserva» antes de enviarlo.
 import { sendMail } from "./mailer.js";
@@ -35,7 +35,7 @@ export function orderMail(o) {
     ...(lineas.length ? lineas : ["  (sin líneas reconocidas)"]),
     "",
   ].join("\n");
-  return { subject: `PEDIDO REALIZADO - ${nombre.toUpperCase()}`, text };
+  return { subject: `${nombre.replace(/\s+/g, " ").toUpperCase()} - PEDIDO REALIZADO`, text };
 }
 
 /**

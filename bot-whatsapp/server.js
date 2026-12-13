@@ -457,7 +457,7 @@ const auth = createAuth({
   secure: PUBLIC_URL.startsWith("https://"),
   trustProxy: process.env.TRUST_PROXY === "1",
 });
-// Aviso por correo de cada pedido nuevo («PEDIDO REALIZADO - NOMBRE COMERCIAL»): solo si hay SMTP_HOST y MAIL_TO (ver .env.example)
+// Aviso por correo de cada pedido nuevo («NOMBRE COMERCIAL - PEDIDO REALIZADO»): solo si hay SMTP_HOST y MAIL_TO (ver .env.example)
 let notificador = null;
 {
   const cfg = mailConfigFromEnv();
