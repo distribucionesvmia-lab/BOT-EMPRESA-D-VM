@@ -48,3 +48,12 @@ test("service worker: no dice «Sin conexión» al primer fallo y la página de 
   assert.match(sw, /setInterval\(function\(\)\{if\(\+\+t<200\)prueba\(\)\},3000\)/);
   assert.match(sw, /fetch\("\/health"/);
 });
+
+test("SCROLL FLUIDO: en vertical la cabecera no se pliega al bajar, sin cristal sobre la lista en táctil y sin frenar el deslizamiento", () => {
+  const ped = fs.readFileSync(new URL("./pedido.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(ped, /const PLIEGA_AL_BAJAR = \(\) => innerHeight <= 520;/);
+  assert.match(ped, /if \(!PLIEGA_AL_BAJAR\(\)\) \{ if \(app\.classList\.contains\("compacto"\)\) app\.classList\.remove\("compacto"\);/);
+  assert.match(ped, /@media \(hover:none\) \{\n\s+\.tabbar, \.ds-material, \.cartfoot, \.tot, \.app\.compacto header \{ -webkit-backdrop-filter:none; backdrop-filter:none;/);
+  assert.match(ped, /#list \{ overscroll-behavior-y:contain; \}/);
+  assert.match(ped, /if \(Math\.abs\(list\.scrollTop - alto\) > 1\) list\.scrollTop = alto;/);
+});

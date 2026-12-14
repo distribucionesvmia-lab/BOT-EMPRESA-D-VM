@@ -1424,6 +1424,15 @@
   .prog-btn:active { transform:scale(.98); }
   .prog-btn.on { background:var(--accent); color:var(--on-accent); } .prog-btn.on small { color:var(--on-accent); opacity:.9; }
   .pf-esp { display:inline-block; margin-left:var(--s2); padding:1px var(--s2); border-radius:var(--r-pill); border:1px solid #C8102E; background:#C8102E; color:#fff; font-size:calc(var(--t-micro) / var(--k,1)); font-weight:600; white-space:nowrap; vertical-align:middle; }
+
+  /* ── Scroll fluido en móvil y tableta (14/12/2026): el desenfoque «cristal» de la barra inferior, el pie y la cabecera obligaba
+     al móvil a recalcular la imagen de lo que pasa por debajo en CADA fotograma del scroll (tirones en iPhone). En pantallas táctiles
+     van opacos; la lista no arrastra a la página entera al llegar al final (el rebote movía también la barra de abajo). ── */
+  @media (hover:none) {
+    .tabbar, .ds-material, .cartfoot, .tot, .app.compacto header { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--surface); }
+    footer { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--bg); }
+  }
+  #list { overscroll-behavior-y:contain; }
 </style>
 </head>
 <body>
@@ -1995,12 +2004,16 @@ let nav = { cat: null, sub: null }; // sub: null = elegir subcategoría; "*" = t
 // Para que no «tiemble» al llegar al final: al plegar o desplegar se ignoran los avisos de scroll mientras dura la animación,
 // no se pliega si queda poco recorrido (el cambio de altura movería el final) y, si se estaba al final (el rebote del móvil
 // cuenta como subida), hace falta subir bastante para que vuelva la cabecera.
+const PLIEGA_AL_BAJAR = () => innerHeight <= 520; // solo móvil apaisado
 (() => {
   const app = document.querySelector(".app"), lista = $("list");
   let ult = 0, subida = 0, bloqueoHasta = 0, desdeFinal = false, esperando = false;
   const cambia = (compacto) => { app.classList.toggle("compacto", compacto); bloqueoHasta = performance.now() + 420; subida = 0; };
   const revisa = () => {
     esperando = false;
+    // En vertical (móvil y tableta) la cabecera ya NO se pliega al bajar: cambiar su altura en mitad del scroll movía la lista bajo el dedo
+    // (tirones, «se solapa»). Solo se pliega en apaisado, donde sin plegar no queda sitio para la lista.
+    if (!PLIEGA_AL_BAJAR()) { if (app.classList.contains("compacto")) app.classList.remove("compacto"); ult = lista.scrollTop; return; }
     if (performance.now() < bloqueoHasta) { ult = lista.scrollTop; return; }
     const t = Math.max(0, lista.scrollTop), max = lista.scrollHeight - lista.clientHeight, d = t - ult;
     ult = t;
@@ -2416,7 +2429,7 @@ function renderList() {
   }
   if (items.length > limite) {
     const m = document.createElement("button"); m.type = "button"; m.className = "big sec"; m.style.margin = "12px 14px"; m.style.width = "calc(100% - 28px)"; // sin esto el botón se salía 28 px y la lista se movía de lado
-    const mas = () => { const alto = list.scrollTop; limite += 150; renderList(); list.scrollTop = alto; };
+    const mas = () => { const alto = list.scrollTop; limite += 150; renderList(); if (Math.abs(list.scrollTop - alto) > 1) list.scrollTop = alto; }; // fijar el scroll sin necesidad frena en seco el deslizamiento del iPhone
     m.textContent = `Mostrar más (${items.length - limite} restantes)`; m.onclick = mas;
     list.appendChild(m);
     if ("IntersectionObserver" in window) { obsMas = new IntersectionObserver(es => { if (es[0].isIntersecting) mas(); }, { root: list, rootMargin: "700px 0px" }); obsMas.observe(m); } // al acercarse al final, se cargan más solos
