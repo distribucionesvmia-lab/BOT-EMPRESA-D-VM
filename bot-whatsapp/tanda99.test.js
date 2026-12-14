@@ -57,3 +57,13 @@ test("SCROLL FLUIDO: en vertical la cabecera no se pliega al bajar, sin cristal 
   assert.match(ped, /#list \{ overscroll-behavior-y:contain; \}/);
   assert.match(ped, /if \(Math\.abs\(list\.scrollTop - alto\) > 1\) list\.scrollTop = alto;/);
 });
+
+test("PDF EN IPHONE: «Imprimir» y «Descargar» abren el menú de compartir (cliente y catálogo)", () => {
+  for (const f of ["cliente.html", "pedido.html"]) {
+    const s = fs.readFileSync(new URL("./" + f, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+    const i = s.indexOf("function abrirPdf("); const cuerpo = s.slice(i, s.indexOf("\n}\n", i));
+    assert.match(cuerpo, /navigator\.share\(\{ files: \[archivo\]/, f);
+    assert.match(cuerpo, /d\.addEventListener\("click"/, f);
+    assert.match(cuerpo, /if \(compartir\(\)\) return;/, f);
+  }
+});

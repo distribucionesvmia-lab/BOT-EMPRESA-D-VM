@@ -1610,7 +1610,18 @@ function abrirPdf(url, nombre) {
   const t = document.createElement("span"); t.className = "pdf-tit"; t.textContent = nombre || "Pedido";
   const d = document.createElement("a"); d.className = "pdf-desc"; d.href = url + (url.includes("?") ? "&" : "?") + "descargar=1"; d.setAttribute("download", ""); d.textContent = "Descargar";
   const im = document.createElement("button"); im.type = "button"; im.className = "pdf-desc pdf-imp"; im.textContent = "Imprimir"; im.hidden = navigator.pdfViewerEnabled === false;
-  im.onclick = () => { const f = v.querySelector("iframe"); try { f.contentWindow.focus(); f.contentWindow.print(); } catch { window.open(url, "_blank", "noopener"); } };
+  // iPhone/iPad (sobre todo la app instalada): ni «print()» del marco ni «download» hacen nada. Se baja el PDF al abrir el visor y, al pulsar, se abre el menú de compartir del móvil (trae «Imprimir» y «Guardar en Archivos»); si no se puede, el PDF se abre aparte
+  const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let archivo = null; const fnom = ((nombre || "pedido").replace(/[^\w.-]+/g, "_") + ".pdf").replace(/(\.pdf)+$/i, ".pdf");
+  if (esIOS) fetch(url, { credentials: "same-origin" }).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) archivo = new File([b], fnom, { type: "application/pdf" }); }).catch(() => { archivo = null; }); // si falla, al pulsar se abre el PDF aparte
+  const compartir = (e) => {
+    if (!esIOS) return false; if (e) e.preventDefault();
+    if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) { navigator.share({ files: [archivo], title: nombre || "Pedido" }).catch((err) => { if (!err || err.name !== "AbortError") window.open(url, "_blank"); }); }
+    else window.open(url, "_blank");
+    return true;
+  };
+  d.addEventListener("click", (e) => { compartir(e); });
+  im.onclick = () => { if (compartir()) return; const f = v.querySelector("iframe"); try { f.contentWindow.focus(); f.contentWindow.print(); } catch { window.open(url, "_blank", "noopener"); } };
   cab.append(x, t, im, d); v.appendChild(cab);
   const cuerpo = document.createElement("div"); cuerpo.className = "pdf-cuerpo";
   if (navigator.pdfViewerEnabled === false) { // este móvil no enseña PDF dentro de una página: se ofrece abrirlo o descargarlo, y «Cerrar» sigue ahí
