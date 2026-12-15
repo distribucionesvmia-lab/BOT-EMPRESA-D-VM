@@ -73,7 +73,7 @@ export function crearActualizador({ catalogDb, customersDb, accountsDb, imgDir =
   function productos(buf) {
     const { productos: lista, sinPrecioIds, fotos, rechazados, avisos: avisosLectura, columnas } = leerExcel(buf);
     if (!lista.length) throw new Error("El Excel no tiene productos con precio.");
-    const actual = catalogDb.list({ activeOnly: false });
+    const actual = catalogDb.list({ activeOnly: false }).map((p) => (p.nombreA3erp ? { ...p, name: p.nombreA3erp } : p)); // se compara con el nombre de a3ERP: el puesto a mano en el panel no cuenta como cambio
     const activos = actual.filter((p) => p.active !== false).length;
     // Categoría y subcategoría por tipo de producto (familia de a3ERP + nombre), también en los que ya existen: así una mejora de las categorías llega a todo el catálogo.
     // Si el Excel trae su propia columna «Categoría», manda esa.

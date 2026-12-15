@@ -774,13 +774,13 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
       const cambios = catalogDb.ultimosCambiosDePrecio(), hechos = catalogDb.avisosHechos();
       const ocultos = leerOcultos(accounts), todas = clasificarComoCliente(catalogDb.list({ activeOnly: false })).filter((x) => filtro === "retirados" ? !x.active : x.active).map((x) => {
         const k = categorizar(x), vig = promoVigente(x, hoy), ch = cambios.get(x.id) ?? null, cp = campanaDe(x, ch, hoy), hecho = cp && hechos.get(x.id)?.clave === cp.clave ? hechos.get(x.id).at : null;
-        return { id: x.id, nombre: x.name, categoria: k.catNombre, categoriaId: k.cat, subcategoria: k.subNombre, familia: x.family ?? "", precio: x.price, descuento: x.discount ?? 0, unidadesPorCaja: x.unitsPerBox ?? null, iva: x.vat, activo: x.active, quitado: ocultos.has(String(x.id)),
+        return { id: x.id, nombre: x.name, nombreA3erp: x.nombreA3erp ?? null, categoria: k.catNombre, categoriaId: k.cat, subcategoria: k.subNombre, familia: x.family ?? "", precio: x.price, descuento: x.discount ?? 0, unidadesPorCaja: x.unitsPerBox ?? null, iva: x.vat, activo: x.active, quitado: ocultos.has(String(x.id)),
           oferta: vig ? { tipo: vig.tipo, valor: Number(vig.valor), hasta: vig.hasta ?? null } : null, ofertaCaducada: x.promo && !vig ? { tipo: x.promo.tipo, valor: Number(x.promo.valor), hasta: x.promo.hasta ?? null } : null,
           cambioPrecio: ch ? { antes: ch.antes, despues: ch.despues, at: ch.at } : null, campana: cp?.tipo ?? null, aviso: cp ? { titulo: cp.titulo, texto: cp.texto } : null, avisado: hecho };
       });
       { const porCat = ordenCategorias(todas), num = (t) => (/^\d+$/.test(t) ? Number(t) : Infinity); // mismo orden que ve el cliente: categoría → familia/subfamilia de a3ERP → código → nombre
         todas.sort((a, b) => porCat(a.categoriaId, b.categoriaId) || (a.familia && b.familia ? compararFamilias(a.familia, b.familia) : a.familia ? -1 : b.familia ? 1 : 0) || num(String(a.id)) - num(String(b.id)) || String(a.id).localeCompare(String(b.id)) || a.nombre.localeCompare(b.nombre)); }
-      const filas = todas.filter((x) => (!q || sinTildes(`${x.id} ${x.nombre}`).includes(q)) && (!cat || x.categoriaId === cat) && (filtro !== "oferta" || x.oferta) && (filtro !== "quitados" || x.quitado) && (filtro !== "descuento" || x.descuento > 0) && (filtro !== "bajada" || x.campana === "bajada") && (filtro !== "campana" || x.campana) && (filtro !== "fotopequena" || fotos.info(x.id).calidad === "pequena") && (filtro !== "sinfoto" || !fotos.info(x.id).existe));
+      const filas = todas.filter((x) => (!q || sinTildes(`${x.id} ${x.nombre} ${x.nombreA3erp ?? ""}`).includes(q)) && (!cat || x.categoriaId === cat) && (filtro !== "oferta" || x.oferta) && (filtro !== "quitados" || x.quitado) && (filtro !== "descuento" || x.descuento > 0) && (filtro !== "bajada" || x.campana === "bajada") && (filtro !== "campana" || x.campana) && (filtro !== "fotopequena" || fotos.info(x.id).calidad === "pequena") && (filtro !== "sinfoto" || !fotos.info(x.id).existe));
       const categorias = [...new Map(todas.map((x) => [x.categoriaId, x.categoria])).entries()].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => ordenCategorias(todas)(a.id, b.id));
       return send(res, 200, { total: filas.length, pagina, porPagina: por, categorias, conOferta: todas.filter((x) => x.oferta).length, conDescuento: todas.filter((x) => x.descuento > 0).length, filas: filas.slice(pagina * por, pagina * por + por).map((x) => ({ ...x, foto: fotos.info(x.id) })) }), true;
     }
@@ -841,7 +841,7 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
       const r = fotosZip.aplicar(String(b.token ?? ""), Array.isArray(b.ids) ? b.ids.slice(0, 2000) : [], { forzar: b.forzar === true });
       return send(res, r.error ? 400 : 200, r), true;
     }
-    m = /^\/api\/admin\/articulos\/([\w.-]{1,40})\/(precio|oferta|avisar)$/.exec(p);
+    m = /^\/api\/admin\/articulos\/([\w.-]{1,40})\/(precio|oferta|avisar|nombre)$/.exec(p);
     if (m && post && catalogDb) {
       const prod = catalogDb.get(m[1]);
       if (!prod) return send(res, 404, { error: "No existe ese artículo." }), true;
@@ -855,6 +855,10 @@ export function createAdmin({ imgDir = null, sync = null, mail = null, actualiza
           const antes = Number(prod.price ?? prod.precio ?? 0);
           if (antes > 0 && Math.abs(precio - antes) / antes > 0.25 && b.confirmoSalto !== true) return send(res, 409, { error: `El precio cambia más de un 25 % (de ${antes} € a ${precio} €). Por seguridad, un cambio así se hace desde el panel de la empresa, confirmándolo.`, confirmarSalto: true }), true;
           return send(res, 200, { ok: true, cambio: catalogDb.update(prod.id, { price: precio }) }), true;
+        }
+        if (m[2] === "nombre") { // nombre escrito a mano (vacío = volver al de a3ERP); lo ven los clientes y no lo pisa el Excel de artículos
+          if (typeof b.nombre !== "string" && b.nombre !== null) return send(res, 400, { error: "Falta el nombre." }), true;
+          return send(res, 200, { ok: true, cambio: catalogDb.setNombre(prod.id, b.nombre) }), true;
         }
         if (m[2] === "oferta") {
           if (b.tipo === "ninguna") return send(res, 200, { ok: true, cambio: catalogDb.setPromo(prod.id, null) }), true;

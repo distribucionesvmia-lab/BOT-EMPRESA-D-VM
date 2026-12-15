@@ -46,7 +46,8 @@ function normalize(p) {
 }
 
 /** Producto tal como lo usa el bot: { id, name, price, unitsPerBox?, vat, discount } */
-const toCatalog = (r) => ({ id: r.id, name: r.name, price: r.price, ...(r.units_per_box ? { unitsPerBox: r.units_per_box } : {}), vat: r.vat, discount: r.discount, ...(r.category ? { category: r.category } : {}), ...(r.subcategory ? { subcategory: r.subcategory } : {}), ...(r.sale_mode ? { saleMode: r.sale_mode } : {}), ...(r.family ? { family: r.family } : {}), ...(r.promo_tipo ? { promo: { tipo: r.promo_tipo, valor: r.promo_valor, ...(r.promo_hasta ? { hasta: r.promo_hasta } : {}) } } : {}) });
+// name_manual: nombre puesto a mano en el panel («Editar» → «Nombre del artículo»); manda sobre el de a3ERP y ninguna importación lo pisa
+const toCatalog = (r) => ({ id: r.id, name: r.name_manual || r.name, ...(r.name_manual ? { nombreA3erp: r.name } : {}), price: r.price, ...(r.units_per_box ? { unitsPerBox: r.units_per_box } : {}), vat: r.vat, discount: r.discount, ...(r.category ? { category: r.category } : {}), ...(r.subcategory ? { subcategory: r.subcategory } : {}), ...(r.sale_mode ? { saleMode: r.sale_mode } : {}), ...(r.family ? { family: r.family } : {}), ...(r.promo_tipo ? { promo: { tipo: r.promo_tipo, valor: r.promo_valor, ...(r.promo_hasta ? { hasta: r.promo_hasta } : {}) } } : {}) });
 
 export function openCatalogDb(path = process.env.CATALOG_DB ?? "catalogo.sqlite") {
   const db = new DatabaseSync(path);
@@ -55,7 +56,9 @@ export function openCatalogDb(path = process.env.CATALOG_DB ?? "catalogo.sqlite"
   for (const col of ["category", "subcategory", "sale_mode", "promo_tipo", "promo_hasta", "family"]) if (!db.prepare("PRAGMA table_info(products)").all().some((x) => x.name === col)) db.exec(`ALTER TABLE products ADD COLUMN ${col} TEXT`);
   if (!db.prepare("PRAGMA table_info(products)").all().some((x) => x.name === "promo_valor")) db.exec("ALTER TABLE products ADD COLUMN promo_valor REAL"); // oferta de la empresa (no la toca la actualización desde a3ERP)
   db.exec("CREATE TABLE IF NOT EXISTS product_avisos (product_id TEXT PRIMARY KEY, clave TEXT NOT NULL, at TEXT NOT NULL)"); // el último aviso (campana) enviado de cada artículo
+  if (!db.prepare("PRAGMA table_info(products)").all().some((x) => x.name === "name_manual")) db.exec("ALTER TABLE products ADD COLUMN name_manual TEXT"); // nombre puesto a mano (no lo toca la actualización desde a3ERP)
   const get = db.prepare("SELECT * FROM products WHERE id = ?");
+  const base = (r) => ({ ...toCatalog(r), name: r.name, active: !!r.active }); // para reescribir un artículo: SIEMPRE con el nombre de a3ERP (el puesto a mano va aparte)
   const insert = db.prepare("INSERT INTO products (id, name, price, units_per_box, vat, discount, active, category, subcategory, sale_mode, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const logChange = db.prepare("INSERT INTO product_changes (product_id, field, old_value, new_value, changed_at) VALUES (?, ?, ?, ?, ?)");
 
@@ -97,7 +100,7 @@ export function openCatalogDb(path = process.env.CATALOG_DB ?? "catalogo.sqlite"
         const old = partial ? get.get(String(raw?.id)) : null;
         if (!old) return normalize(raw);
         const dado = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined));
-        return normalize({ ...toCatalog(old), active: !!old.active, ...dado });
+        return normalize({ ...base(old), ...dado });
       });
       return atomic(() => {
         const out = { added: 0, updated: 0, unchanged: 0, deactivated: 0 };
@@ -106,7 +109,7 @@ export function openCatalogDb(path = process.env.CATALOG_DB ?? "catalogo.sqlite"
           const keep = new Set(items.map((n) => n.id));
           for (const r of db.prepare("SELECT * FROM products WHERE active = 1").all()) {
             if (keep.has(r.id)) continue;
-            apply(normalize({ ...toCatalog(r), active: false }), now);
+            apply(normalize({ ...base(r), active: false }), now);
             out.deactivated++;
           }
         }
@@ -124,7 +127,24 @@ export function openCatalogDb(path = process.env.CATALOG_DB ?? "catalogo.sqlite"
     update(id, fields, now = new Date().toISOString()) {
       const r = get.get(String(id));
       if (!r) throw new Error(`No existe el producto ${id}`);
-      return atomic(() => apply(normalize({ ...toCatalog(r), active: !!r.active, ...fields, id: r.id }), now));
+      return atomic(() => apply(normalize({ ...base(r), ...fields, id: r.id }), now));
+    },
+
+    /** Pone (o quita, con null o "") el nombre del artículo escrito a mano en el panel. Queda en el historial. Las importaciones de a3ERP no lo tocan. */
+    setNombre(id, nombre, now = new Date().toISOString()) {
+      const r = get.get(String(id));
+      if (!r) throw new Error(`No existe el producto ${id}`);
+      let n = String(nombre ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+      if (n.length > 120) throw new Error("El nombre no puede pasar de 120 letras.");
+      if (n && n.length < 2) throw new Error("Escribe un nombre de al menos 2 letras.");
+      if (n === r.name) n = ""; // igual que el de a3ERP: no hace falta guardarlo aparte
+      const nuevo = n || null;
+      if ((r.name_manual || null) === nuevo) return "unchanged";
+      return atomic(() => {
+        logChange.run(r.id, "nombre", r.name_manual || r.name, nuevo || r.name, now);
+        db.prepare("UPDATE products SET name_manual = ?, updated_at = ? WHERE id = ?").run(nuevo, now, r.id);
+        return "updated";
+      });
     },
 
     /**

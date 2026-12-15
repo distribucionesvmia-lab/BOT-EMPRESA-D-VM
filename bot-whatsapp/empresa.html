@@ -1490,6 +1490,7 @@ async function articulos() {
   if (!r.filas.length) { const tr = document.createElement("tr"); tr.appendChild(el("td", "Ningún artículo cumple estos filtros.", { className: "muted" })); tb.appendChild(tr); }
   for (const a of r.filas) {
     const tr = document.createElement("tr"), nom = el("td"), contenido = el("div", "", { className: "ar-txt" }); contenido.append(el("b", a.nombre), el("div", `${a.id} · ${a.categoria}${a.unidadesPorCaja ? " · caja de " + a.unidadesPorCaja : ""}${a.activo ? "" : " · RETIRADO"}${a.quitado ? " · QUITADO DEL CATÁLOGO" : ""}`, { className: "muted" }));
+    if (a.nombreA3erp) contenido.appendChild(el("div", "Nombre cambiado a mano · en a3ERP: " + a.nombreA3erp, { className: "muted" }));
     { // Foto del artículo: la ACTUAL (miniatura), su tamaño, y cambiarla: botón, ARRASTRAR un archivo o una foto de internet sobre la fila, o pegar su dirección. Siempre se enseña la nueva junto a la actual y se pide confirmar.
       const f = a.foto ?? { existe: false }, txt = !f.existe ? "Sin foto" : f.w ? `Foto ${f.w}×${f.h} px` : "Foto", cal = { pequena: "pequeña: se ve borrosa", justa: "justa", buena: "buena" }[f.calidad] ?? "";
       const caja = el("div", "", { className: "ar-miniatura" + (f.existe ? "" : " sin") }), img = el("img", "", { alt: f.existe ? "Foto actual de " + a.nombre : "", width: 72, height: 72 });
@@ -1574,9 +1575,11 @@ function abrirEditor(tr, a) {
   const valor = el("input", "", { type: "number", step: "0.01", min: "0.01", placeholder: "Por ejemplo 15", id: "ed-valor", value: a.oferta ? a.oferta.valor : "" });
   const hasta = el("input", "", { type: "date", id: "ed-hasta", value: a.oferta?.hasta ?? "" }); const bO = el("button", "Guardar oferta", { type: "button", className: "main" }), bQ = el("button", "Quitar oferta", { type: "button" }); bQ.disabled = !a.oferta && !a.ofertaCaducada;
   const lab = (t, c) => { const l = document.createElement("label"); l.append(el("span", t, { className: "muted" }), c); return l; };
+  const nombreIn = el("input", "", { type: "text", maxLength: 120, value: a.nombre, id: "ed-nombre", autocomplete: "off" }), bN = el("button", "Cambiar nombre", { type: "button", className: "main" }), bNq = el("button", "Volver al nombre de a3ERP", { type: "button" }); bNq.disabled = !a.nombreA3erp;
+  const c0 = el("div", "", { className: "campos" }); c0.append(lab(a.nombreA3erp ? `Nombre que ven los clientes (en a3ERP: ${a.nombreA3erp})` : "Nombre que ven los clientes", nombreIn), bN, bNq);
   const c1 = el("div", "", { className: "campos" }); c1.append(lab("Precio nuevo (€ por unidad)", precio), bP);
   const c2 = el("div", "", { className: "campos" }); c2.append(lab("Oferta", tipo), lab("Cuánto", valor), lab("Hasta el día (opcional)", hasta), bO, bQ);
-  td.append(el("b", "Editar: " + a.nombre), c1, c2, msg);
+  td.append(el("b", "Editar: " + a.nombre), c0, c1, c2, msg);
   const guardar = async (ruta, cuerpo, ok) => { msg.textContent = "Guardando…"; try { const r = await call(`/api/admin/articulos/${encodeURIComponent(a.id)}/${ruta}`, cuerpo); msg.textContent = r.cambio === "unchanged" ? "Sin cambios." : ok; $("ar-msg").textContent = ""; await articulos(); } catch (e) { msg.textContent = e.message; } };
   bP.onclick = async () => {
     const nuevo = Number(String(precio.value).replace(",", ".")); if (!(nuevo > 0)) { msg.textContent = "Escribe un precio mayor que 0."; return; }
@@ -1584,9 +1587,12 @@ function abrirEditor(tr, a) {
     if (salto && !confirm(`El precio cambia más de un 25 % (de ${eur3(a.precio)} a ${eur3(nuevo)}). ¿Seguro que está bien?`)) return;
     guardar("precio", { precio: nuevo, ...(salto && { confirmoSalto: true }) }, "Precio cambiado. Si ha bajado, aparece la campana para avisar a los clientes.");
   };
+  bN.onclick = () => { const n = nombreIn.value.replace(/\s+/g, " ").trim(); if (n.length < 2) { msg.textContent = "Escribe un nombre de al menos 2 letras."; return; } guardar("nombre", { nombre: n }, "Nombre cambiado. Los clientes lo ven así en el catálogo; el Excel de a3ERP no lo vuelve a cambiar."); };
+  bNq.onclick = () => { if (confirm(`¿Volver al nombre de a3ERP?\n\n«${a.nombreA3erp}»`)) guardar("nombre", { nombre: null }, "Ha vuelto al nombre de a3ERP."); };
+  nombreIn.addEventListener("keydown", (e) => { if (e.key === "Enter") bN.click(); });
   bO.onclick = () => { if (!(Number(valor.value) > 0)) { msg.textContent = "Escribe cuánto descuento (un número mayor que 0)."; return; } guardar("oferta", { tipo: tipo.value, valor: valor.value, hasta: hasta.value || null }, "Oferta guardada. Ya la ven los clientes en el catálogo; pulsa la campana para avisarles."); };
   bQ.onclick = () => guardar("oferta", { tipo: "ninguna" }, "Oferta quitada.");
-  tr.after(ed); precio.focus();
+  tr.after(ed); nombreIn.focus();
 }
 async function avisarArticulo(a, boton) {
   if (!confirm(`¿Avisar ahora a todos los clientes que tienen los avisos activados?\n\n«${a.aviso.titulo}»\n${a.aviso.texto}${a.avisado ? "\n\nYa se avisó el " + hora(a.avisado) + "." : ""}\n\nNo se puede deshacer.`)) return;
